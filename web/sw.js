@@ -2,9 +2,9 @@
 // Estratègia: xarxa primer (sempre la versió publicada més nova) i còpia local si no hi ha cobertura.
 // Les crides a Supabase no passen per aquí (són d'un altre domini).
 
-const CACHE = "koni-shell-v1";
+const CACHE = "koni-shell-v2";
 const SHELL = [
-  "./", "index.html", "alta.html", "styles.css", "app.js", "alta.js",
+  "./", "index.html", "alta.html", "styles.css", "app.css", "app.js", "alta.js",
   "lib/supabase.js", "lib/pwa.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "assets/cow-safe.png",
 ];
