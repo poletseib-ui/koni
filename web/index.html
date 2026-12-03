@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b2b">
+  <title>KONI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="brand">KONI</div>
+        <h1 id="farmTitle">KONI</h1>
+      </div>
+    </header>
+
+    <section class="card" id="loading">
+      <div class="spinner"></div>
+    </section>
+
+    <section class="card" id="noSession" hidden>
+      <img class="cow" src="assets/cow-safe.png" alt="">
+      <h2>Benvingut a KONI</h2>
+      <p class="muted">Per començar, escaneja el QR de la targeta d'alta del teu equip.</p>
+    </section>
+
+    <section id="devices" hidden></section>
+
+    <p class="muted small" id="status"></p>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

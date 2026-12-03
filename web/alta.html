@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174b2b">
+  <title>Alta KONI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="brand">KONI</div>
+        <h1>Alta d'un equip</h1>
+      </div>
+    </header>
+
+    <div class="progress" id="progress" aria-hidden="true"></div>
+
+    <!-- 0. Carregant -->
+    <section class="card" id="step-carregant">
+      <div class="spinner"></div>
+      <p class="muted" style="text-align:center">Preparant l'alta...</p>
+    </section>
+
+    <!-- 1. Codi (si no ve del QR o no és vàlid) -->
+    <section class="card" id="step-codi" hidden>
+      <h2>Codi d'alta</h2>
+      <p class="muted">Escaneja el QR de la targeta d'alta o escriu el codi que hi ha a sota.</p>
+      <label for="codeInput">Codi</label>
+      <input id="codeInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="Ex: AB3D5FG7HK" maxlength="12">
+      <div class="notice error" id="codeError" hidden></div>
+      <button id="codeButton" type="button">Continuar</button>
+    </section>
+
+    <!-- 2. Finca i nom de l'equip -->
+    <section class="card" id="step-finca" hidden>
+      <h2>Nou equip trobat: <span id="deviceCodeLabel"></span></h2>
+      <p class="muted">Digues de quina finca és i on l'instal·les.</p>
+
+      <div id="farmChoice" hidden>
+        <label>Finca</label>
+        <div id="farmOptions"></div>
+      </div>
+
+      <div id="newFarmBlock">
+        <label for="farmName">Nom de la finca</label>
+        <input id="farmName" type="text" maxlength="80" placeholder="Ex: Mas Serradell">
+      </div>
+
+      <label for="deviceName">On és l'equip?</label>
+      <input id="deviceName" type="text" maxlength="80" placeholder="Ex: Prat de dalt">
+
+      <div class="notice error" id="fincaError" hidden></div>
+      <button id="fincaButton" type="button">Donar d'alta</button>
+    </section>
+
+    <!-- 3. Muntatge físic -->
+    <section class="card" id="step-muntatge" hidden>
+      <h2>Muntatge</h2>
+      <p class="muted">Comprova cada punt abans de continuar.</p>
+      <label class="choice"><input type="checkbox" class="check"> L'equip està ben fixat al pal.</label>
+      <label class="choice"><input type="checkbox" class="check"> La placa solar mira al sud i no té ombra.</label>
+      <label class="choice"><input type="checkbox" class="check"> El ganxo està connectat al fil.</label>
+      <label class="choice"><input type="checkbox" class="check"> El ganxo de terra està lligat a la piqueta amb el filferro.</label>
+      <button id="muntatgeButton" type="button" disabled>Continuar</button>
+    </section>
+
+    <!-- 4. Prova: primera lectura -->
+    <section class="card" id="step-prova" hidden>
+      <h2>Prova</h2>
+      <div id="provaWaiting">
+        <p><strong>Prem el botó del KONI.</strong></p>
+        <p class="muted">L'equip s'engega, mesura el fil i envia la lectura. Sol trigar 2-3 minuts.</p>
+        <div class="spinner"></div>
+        <p class="muted" style="text-align:center">Esperant lectura... <span class="timer" id="provaTimer">0:00</span></p>
+      </div>
+      <div id="provaOk" hidden>
+        <p>✅ Primera lectura rebuda</p>
+        <div class="big-value" id="provaValue"></div>
+        <button id="provaContinue" type="button">Continuar</button>
+      </div>
+      <div id="provaTimeout" hidden>
+        <div class="notice error">No ha arribat cap lectura. Comprova que l'equip té cobertura i torna a prémer el botó.</div>
+        <button id="provaRetry" type="button">Tornar a provar</button>
+      </div>
+      <button class="link" id="provaSkip" type="button">Saltar la prova</button>
+    </section>
+
+    <!-- 5. Llindar d'alarma -->
+    <section class="card" id="step-llindar" hidden>
+      <h2>Avís de tensió baixa</h2>
+      <p class="muted" id="llindarHint">T'avisarem amb una alerta si la tensió del fil baixa d'aquest valor.</p>
+      <label for="thresholdInput">Avisa'm si baixa de (kV)</label>
+      <input id="thresholdInput" type="number" min="0" max="15" step="0.1" inputmode="decimal">
+      <div class="notice error" id="llindarError" hidden></div>
+      <button id="llindarButton" type="button">Guardar</button>
+    </section>
+
+    <!-- 6. Guardar l'accés amb el correu -->
+    <section class="card" id="step-correu" hidden>
+      <h2>Guarda l'accés</h2>
+      <p class="muted">Amb el teu correu podràs entrar des d'un altre mòbil i no perdràs l'accés si canvies de telèfon.</p>
+      <label for="emailInput">Correu electrònic</label>
+      <input id="emailInput" type="email" autocomplete="email" placeholder="nom@exemple.com">
+      <div class="notice" id="correuOk" hidden>T'hem enviat un correu. Obre l'enllaç per confirmar-lo.</div>
+      <div class="notice error" id="correuError" hidden></div>
+      <button id="correuButton" type="button">Enviar enllaç</button>
+      <button class="secondary" id="correuDone" type="button" hidden>Acabar</button>
+      <button class="link" id="correuSkip" type="button">Ara no</button>
+    </section>
+
+    <!-- 7. Fet -->
+    <section class="card" id="step-fet" hidden>
+      <img class="cow" src="assets/cow-safe.png" alt="">
+      <h2 style="text-align:center">Tot a punt!</h2>
+      <p class="muted" style="text-align:center" id="fetSummary"></p>
+      <a class="button" href="./">Obrir KONI</a>
+    </section>
+  </main>
+
+  <script type="module" src="alta.js"></script>
+</body>
+</html>
