@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador KONI</title>
+  <link rel="stylesheet" href="sim.css">
+</head>
+<body>
+  <header class="bar">
+    <div><span class="brand">KONI</span> · Simulador</div>
+    <div class="bar-right">
+      <label class="inline">Web:
+        <select id="baseSelect">
+          <option value="public">Publicada (GitHub Pages)</option>
+          <option value="local">Local (localhost:5500)</option>
+        </select>
+      </label>
+      <button class="secondary small" id="refreshButton" type="button">Actualitzar</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Llista d'equips -->
+    <aside class="panel">
+      <div class="panel-head">
+        <h2>Equips</h2>
+        <button class="small" id="newDeviceButton" type="button">+ Nou equip</button>
+      </div>
+      <p class="muted small" id="listStatus">Carregant...</p>
+      <ul class="devices" id="deviceList"></ul>
+    </aside>
+
+    <main id="detail" hidden>
+      <div class="detail-head">
+        <h1 id="dCode"></h1>
+        <span class="pill" id="dState"></span>
+        <button class="danger small" id="deleteButton" type="button">Esborrar equip simulat</button>
+      </div>
+
+      <div class="columns">
+        <!-- 1. Preparació de la comanda (tu) -->
+        <section class="panel">
+          <h2>1 · Preparació de la comanda <span class="muted small">(tu)</span></h2>
+          <ol class="steps" id="steps"></ol>
+          <div class="row">
+            <a class="button secondary" id="printLink" target="_blank" rel="noopener">Imprimir etiqueta i targeta</a>
+          </div>
+        </section>
+
+        <!-- 2. TTGO virtual -->
+        <section class="panel ttgo">
+          <h2>2 · TTGO virtual</h2>
+          <div class="device-box">
+            <div class="screen">
+              <div class="led" id="led"></div>
+              <div>
+                <div class="screen-code" id="ttgoCode"></div>
+                <div class="screen-msg" id="ttgoMsg">En repòs</div>
+              </div>
+            </div>
+
+            <label>Tensió del fil: <strong id="kvLabel">4,5 kV</strong></label>
+            <input type="range" id="kvRange" min="0" max="10" step="0.1" value="4.5">
+            <div class="presets">
+              <button class="chip" data-kv="0" type="button">0 (fil tallat)</button>
+              <button class="chip" data-kv="1.5" type="button">1,5 (fuita)</button>
+              <button class="chip" data-kv="4.5" type="button">4,5 (normal)</button>
+              <button class="chip" data-kv="7" type="button">7 (al costat del pastor)</button>
+            </div>
+
+            <div class="grid2">
+              <label>Bateria (V)<input type="number" id="battery" min="3" max="4.3" step="0.01" value="3.95"></label>
+              <label>Cobertura (dBm)<input type="number" id="rssi" min="-120" max="-40" step="1" value="-85"></label>
+            </div>
+
+            <button class="big" id="pressButton" type="button">Prémer el botó</button>
+
+            <div class="auto">
+              <label class="inline"><input type="checkbox" id="autoToggle"> Enviament automàtic cada</label>
+              <select id="autoEvery">
+                <option value="30">30 s</option>
+                <option value="60" selected>1 min</option>
+                <option value="300">5 min</option>
+                <option value="3600">1 h (com l'equip real)</option>
+              </select>
+              <span class="muted small" id="autoNext"></span>
+            </div>
+          </div>
+          <h3>Registre</h3>
+          <ol class="log" id="log"></ol>
+        </section>
+
+        <!-- 3. Client -->
+        <section class="panel">
+          <h2>3 · Client</h2>
+          <div id="clientPending">
+            <p class="muted">Escaneja aquest QR amb el mòbil (és el de la targeta d'alta) o obre'l en aquest ordinador.</p>
+            <canvas class="qr" id="altaQr"></canvas>
+            <p class="muted small" id="altaNote"></p>
+            <div class="row">
+              <a class="button" id="altaLink" target="_blank" rel="noopener">Obrir l'alta</a>
+            </div>
+          </div>
+          <div id="clientDone" hidden>
+            <p>✅ Donat d'alta</p>
+            <dl class="facts" id="clientFacts"></dl>
+          </div>
+          <div class="row">
+            <a class="button secondary" id="appLink" target="_blank" rel="noopener">Obrir l'app</a>
+          </div>
+          <p class="muted small">Consell: al navegador, usa una finestra privada per fer de client nou cada vegada.</p>
+        </section>
+      </div>
+    </main>
+
+    <main id="empty" class="panel empty">
+      <h2>Com funciona</h2>
+      <ol>
+        <li><strong>Nou equip</strong>: crea l'equip a Supabase com faries amb una comanda.</li>
+        <li><strong>Preparació</strong>: carrega el token al TTGO, fes la prova de banc, imprimeix etiqueta i targeta i empaqueta.</li>
+        <li><strong>Client</strong>: escaneja el QR d'alta i segueix el procés. Quan demani <em>Prem el botó del KONI</em>, prem el botó del TTGO virtual.</li>
+        <li>Entra a l'app i deixa el TTGO virtual en automàtic per veure lectures noves.</li>
+      </ol>
+      <p class="muted small">Els equips creats aquí queden marcats com a simulats i es poden esborrar amb tot el que en depèn.</p>
+    </main>
+  </div>
+
+  <script type="module" src="sim.js"></script>
+</body>
+</html>

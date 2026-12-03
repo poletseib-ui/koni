@@ -7,9 +7,17 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 // Sessió actual o null (no en crea cap).
+// Si l'usuari guardat ja no existeix (esborrat o caducat), neteja la sessió local.
+// Sense connexió es manté la sessió guardada.
 export async function getSession() {
   const { data } = await supabase.auth.getSession();
-  return data.session ?? null;
+  if (!data.session) return null;
+  const { error } = await supabase.auth.getUser();
+  if (error && [401, 403, 404].includes(error.status)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return null;
+  }
+  return data.session;
 }
 
 // Sessió actual o, si no n'hi ha, una d'anònima (només per a l'alta amb QR).

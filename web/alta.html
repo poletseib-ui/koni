@@ -6,13 +6,27 @@
   <meta name="theme-color" content="#174b2b">
   <title>Alta KONI</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KONI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // Es guarda la invitació d'instal·lar (Android/Chrome) per mostrar el nostre botó.
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      window.__koniInstallPrompt = e;
+      dispatchEvent(new Event("koni-installable"));
+    });
+  </script>
 </head>
 <body>
   <main class="app">
     <header class="top">
       <div>
         <div class="brand">KONI</div>
-        <h1>Alta d'un equip</h1>
+        <h1 id="pageTitle">Alta d'un equip</h1>
       </div>
     </header>
 
@@ -22,6 +36,36 @@
     <section class="card" id="step-carregant">
       <div class="spinner"></div>
       <p class="muted" style="text-align:center">Preparant l'alta...</p>
+    </section>
+
+    <!-- 0. Instal·lar l'app -->
+    <section class="card" id="step-instal" hidden>
+      <img class="app-icon" src="icons/icon-192.png" alt="">
+      <h2 style="text-align:center">Instal·la l'app KONI</h2>
+      <p class="muted" style="text-align:center">La tindràs a la pantalla d'inici com qualsevol altra app i hi rebràs els avisos del pastor.</p>
+
+      <div id="instalAndroid" hidden>
+        <button id="instalButton" type="button">Instal·lar KONI</button>
+      </div>
+
+      <div id="instalIos" hidden>
+        <ol class="howto">
+          <li>Toca <strong>Compartir</strong>
+            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            a la barra de Safari.</li>
+          <li>Tria <strong>Afegeix a la pantalla d'inici</strong>.</li>
+          <li>Obre <strong>KONI</strong> i escriu aquest codi d'alta:</li>
+        </ol>
+        <div class="code-box" id="instalCode"></div>
+      </div>
+
+      <div id="instalOther" hidden>
+        <p>Obre el menú del navegador <strong>⋮</strong> i tria <strong>Instal·lar aplicació</strong> o <strong>Afegir a la pantalla d'inici</strong>.</p>
+      </div>
+
+      <div class="notice" id="instalDone" hidden>✅ KONI instal·lada. Obre-la des de la pantalla d'inici i l'alta continuarà allà.</div>
+
+      <button class="link" id="instalSkip" type="button">Continuar al navegador</button>
     </section>
 
     <!-- 1. Codi (si no ve del QR o no és vàlid) -->
@@ -59,12 +103,13 @@
     <!-- 3. Muntatge físic -->
     <section class="card" id="step-muntatge" hidden>
       <h2>Muntatge</h2>
-      <p class="muted">Comprova cada punt abans de continuar.</p>
+      <p class="muted" id="muntatgeHint">Si ara ets al fil, munta l'equip i comprova cada punt. Si no, el pots instal·lar més tard des de l'app.</p>
       <label class="choice"><input type="checkbox" class="check"> L'equip està ben fixat al pal.</label>
       <label class="choice"><input type="checkbox" class="check"> La placa solar mira al sud i no té ombra.</label>
       <label class="choice"><input type="checkbox" class="check"> El ganxo està connectat al fil.</label>
       <label class="choice"><input type="checkbox" class="check"> El ganxo de terra està lligat a la piqueta amb el filferro.</label>
       <button id="muntatgeButton" type="button" disabled>Continuar</button>
+      <button class="link" id="muntatgeLater" type="button">Ara no, l'instal·laré més tard</button>
     </section>
 
     <!-- 4. Prova: primera lectura -->
@@ -104,7 +149,11 @@
       <p class="muted">Amb el teu correu podràs entrar des d'un altre mòbil i no perdràs l'accés si canvies de telèfon.</p>
       <label for="emailInput">Correu electrònic</label>
       <input id="emailInput" type="email" autocomplete="email" placeholder="nom@exemple.com">
-      <div class="notice" id="correuOk" hidden>T'hem enviat un correu. Obre l'enllaç per confirmar-lo.</div>
+      <p class="muted small">Et farem arribar un correu per confirmar-lo. Ve del nostre proveïdor, <strong>Supabase Auth</strong>, i està en anglès.</p>
+      <div class="notice" id="correuOk" hidden>
+        T'hem enviat un correu de <strong>Supabase Auth</strong> amb l'assumpte <strong>Confirm Change of Email</strong>.
+        Obre'l i toca l'enllaç per confirmar. Si no el trobes, mira el correu brossa.
+      </div>
       <div class="notice error" id="correuError" hidden></div>
       <button id="correuButton" type="button">Enviar enllaç</button>
       <button class="secondary" id="correuDone" type="button" hidden>Acabar</button>
@@ -114,8 +163,9 @@
     <!-- 7. Fet -->
     <section class="card" id="step-fet" hidden>
       <img class="cow" src="assets/cow-safe.png" alt="">
-      <h2 style="text-align:center">Tot a punt!</h2>
+      <h2 style="text-align:center" id="fetTitle">Tot a punt!</h2>
       <p class="muted" style="text-align:center" id="fetSummary"></p>
+      <div class="notice" id="fetPending" hidden>Quan siguis al fil, obre KONI i toca <strong>Instal·lar</strong> a la fitxa de l'equip.</div>
       <a class="button" href="./">Obrir KONI</a>
     </section>
   </main>

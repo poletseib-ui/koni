@@ -165,3 +165,18 @@ button.link {
 .device.alert { border-color: var(--red); background: var(--red-soft); }
 
 [hidden] { display: none !important; }
+
+/* --- App instal·lable, novetats i equips pendents --- */
+.app-icon { display: block; width: 88px; height: 88px; margin: 0 auto 12px; border-radius: 20px; }
+.app-icon.small { width: 56px; height: 56px; border-radius: 14px; }
+.howto { padding-left: 1.2rem; line-height: 1.6; }
+.inline-icon { width: 1.1em; height: 1.1em; vertical-align: -0.2em; color: #0a84ff; }
+.code-box { font-family: ui-monospace, monospace; font-size: 1.4rem; font-weight: 700; letter-spacing: .08em; text-align: center; padding: 12px; border: 2px dashed #174b2b; border-radius: 12px; margin: 8px 0 16px; }
+.device.pending { border-style: dashed; }
+.button.small, button.small { width: auto; padding: 8px 14px; font-size: .9rem; margin: 0; }
+.banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #174b2b; color: #fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.banner button { background: #fff; color: #174b2b; }
+.modal { position: fixed; inset: 0; background: rgba(15, 22, 17, .55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.modal-card { background: #fff; border-radius: 16px; padding: 20px; max-width: 380px; width: 100%; }
+.modal-card h2 { text-align: center; }
+.modal-card ul { padding-left: 1.2rem; line-height: 1.5; }

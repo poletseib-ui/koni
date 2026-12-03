@@ -1,0 +1,230 @@
+// KONI · Entorn de simulació local
+//
+// Ús (a la carpeta koni):
+//   node tools/sim/server.mjs
+//
+// Obre http://localhost:5500/sim/ per:
+//   1. Preparar una comanda (crear equip, carregar token, prova de banc, etiqueta i targeta).
+//   2. Fer de TTGO virtual (prémer el botó, enviar lectures, mode automàtic).
+//   3. Fer de client (QR d'alta) i entrar a l'app.
+//
+// A http://localhost:5500/ serveix la web local (carpeta web/) per provar canvis abans de publicar.
+// Només escolta a 127.0.0.1. Els tokens dels equips no s'envien mai al navegador.
+
+import { createServer } from "node:http";
+import { readFile, writeFile, rm } from "node:fs/promises";
+import { existsSync, readdirSync } from "node:fs";
+import { join, normalize, extname, sep } from "node:path";
+import {
+  ROOT, DEVICES_DIR, PUBLIC_BASE, LOCAL_BASE,
+  isCode, hasDeviceEnv, readDeviceEnv, createDevice, altaUrl, sendReading, runSql,
+} from "../lib/koni.mjs";
+
+const PORT = 5500;
+const WEB = normalize(join(ROOT, "web"));
+const SIM = normalize(join(ROOT, "tools", "sim", "public"));
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json",
+};
+
+// Passos de preparació (es desen a tools/devices/<CODI>.prep.json)
+const STEPS = ["creat", "token", "banc", "etiqueta", "targeta", "empaquetat"];
+
+const prepFile = (code) => join(DEVICES_DIR, `${code}.prep.json`);
+
+async function readPrep(code) {
+  try {
+    return JSON.parse(await readFile(prepFile(code), "utf8"));
+  } catch {
+    return { sim: false, steps: {} }; // equips creats fora del simulador (p. ex. KONI-SHKYS)
+  }
+}
+
+async function writePrep(code, prep) {
+  await writeFile(prepFile(code), JSON.stringify(prep, null, 2));
+}
+
+function localCodes() {
+  if (!existsSync(DEVICES_DIR)) return [];
+  return readdirSync(DEVICES_DIR)
+    .filter((f) => f.endsWith(".env"))
+    .map((f) => f.slice(0, -4))
+    .filter(isCode);
+}
+
+const LIST_SQL = `
+select d.code, d.name, f.name as farm_name, d.claimed_at, d.last_seen_at, d.fw_version, d.threshold_kv,
+       lr.voltage_kv as last_kv, lr.received_at as last_at,
+       (select count(*) from public.readings r2 where r2.device_id = d.id) as n_readings,
+       (select count(*) from public.farm_members fm where fm.farm_id = d.farm_id) as n_members
+from public.devices d
+left join public.farms f on f.id = d.farm_id
+left join lateral (
+  select voltage_kv, received_at from public.readings r
+  where r.device_id = d.id order by r.received_at desc limit 1
+) lr on true
+order by d.created_at;`;
+
+// Esborra un equip simulat i tot el que en depèn (finca buida, usuaris sense altres finques).
+const deleteSql = (code) => `
+begin;
+create temp table t_dev on commit drop as select id, farm_id from public.devices where code = '${code}';
+create temp table t_users on commit drop as
+  select fm.user_id from public.farm_members fm
+  where fm.farm_id in (select farm_id from t_dev)
+    and not exists (select 1 from public.farm_members o where o.user_id = fm.user_id
+                    and o.farm_id not in (select farm_id from t_dev where farm_id is not null))
+    and not exists (select 1 from private.admins a where a.user_id = fm.user_id);
+delete from public.readings where device_id in (select id from t_dev);
+delete from public.installations where device_id in (select id from t_dev);
+delete from private.device_secrets where device_id in (select id from t_dev);
+delete from public.devices where id in (select id from t_dev);
+delete from public.farm_members fm where fm.farm_id in (select farm_id from t_dev)
+  and not exists (select 1 from public.devices d where d.farm_id = fm.farm_id);
+delete from public.farms f where f.id in (select farm_id from t_dev)
+  and not exists (select 1 from public.devices d where d.farm_id = f.id);
+delete from auth.users where id in (select user_id from t_users)
+  and not exists (select 1 from public.farm_members fm where fm.user_id = auth.users.id);
+commit;
+select count(*) as remaining from public.devices where code = '${code}';`;
+
+// --- API -------------------------------------------------------------------
+
+async function listDevices() {
+  const rows = await runSql(LIST_SQL);
+  const byCode = new Map(rows.map((r) => [r.code, r]));
+  const codes = [...new Set([...localCodes(), ...rows.map((r) => r.code)])];
+  return Promise.all(
+    codes.map(async (code) => ({
+      code,
+      local: hasDeviceEnv(code),
+      prep: hasDeviceEnv(code) ? await readPrep(code) : null,
+      db: byCode.get(code) ?? null,
+    })),
+  );
+}
+
+async function api(req, res, url) {
+  const parts = url.pathname.split("/").filter(Boolean); // ["api", "devices", code?, action?]
+  const code = parts[2];
+  const action = parts[3];
+  const json = (status, body) => {
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(body));
+  };
+
+  if (parts[1] !== "devices") return json(404, { error: "No trobat" });
+
+  // GET /api/devices
+  if (!code && req.method === "GET") return json(200, { devices: await listDevices(), steps: STEPS });
+
+  // POST /api/devices  -> equip nou (marcat com a simulat)
+  if (!code && req.method === "POST") {
+    const newCode = await createDevice();
+    await writePrep(newCode, { sim: true, created_at: new Date().toISOString(), steps: { creat: new Date().toISOString() } });
+    return json(201, { code: newCode });
+  }
+
+  if (!isCode(code) || !hasDeviceEnv(code)) return json(404, { error: "Equip desconegut en aquest ordinador" });
+  const prep = await readPrep(code);
+  const body = req.method === "POST" ? await readJson(req) : {};
+
+  // POST /api/devices/:code/step {step, done}
+  if (action === "step" && req.method === "POST") {
+    if (!STEPS.includes(body.step) || body.step === "creat") return json(400, { error: "Pas no vàlid" });
+    prep.steps ??= {};
+    if (body.done) prep.steps[body.step] = new Date().toISOString();
+    else delete prep.steps[body.step];
+    await writePrep(code, prep);
+    return json(200, { prep });
+  }
+
+  // GET /api/devices/:code/card?base=public|local  -> dades per imprimir etiqueta i targeta
+  if (action === "card" && req.method === "GET") {
+    const base = url.searchParams.get("base") === "local" ? LOCAL_BASE : PUBLIC_BASE;
+    return json(200, { code, claimCode: readDeviceEnv(code).KONI_CLAIM_CODE, altaUrl: altaUrl(code, base) });
+  }
+
+  // POST /api/devices/:code/reading {v, b, r}  -> el TTGO virtual envia una lectura
+  if (action === "reading" && req.method === "POST") {
+    if (!prep.steps?.token && prep.sim) {
+      return json(409, { error: "El TTGO encara no té el token carregat (pas 2)." });
+    }
+    const v = Number(body.v);
+    if (!Number.isFinite(v) || v < 0 || v > 20) return json(400, { error: "kV fora de rang (0-20)" });
+    const result = await sendReading(code, {
+      v,
+      b: Number.isFinite(Number(body.b)) ? Number(body.b) : 3.95,
+      r: Number.isFinite(Number(body.r)) ? Math.round(Number(body.r)) : -85,
+      fw: "simulador-0.2",
+    });
+    // La primera lectura bona abans de l'alta compta com a prova de banc.
+    if (result.status === 200 && prep.sim && !prep.steps.banc) {
+      prep.steps.banc = new Date().toISOString();
+      await writePrep(code, prep);
+    }
+    return json(200, result);
+  }
+
+  // DELETE /api/devices/:code  -> només equips creats pel simulador
+  if (!action && req.method === "DELETE") {
+    if (!prep.sim) return json(403, { error: "Només es poden esborrar equips creats amb el simulador." });
+    const [row] = await runSql(deleteSql(code));
+    if (Number(row?.remaining) !== 0) return json(500, { error: "No s'ha pogut esborrar l'equip." });
+    for (const suffix of [".env", ".prep.json", "-alta.txt", "-alta.html"]) {
+      await rm(join(DEVICES_DIR, `${code}${suffix}`), { force: true });
+    }
+    return json(200, { ok: true });
+  }
+
+  return json(405, { error: "Mètode no permès" });
+}
+
+async function readJson(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 4096) throw new Error("Cos massa gran");
+  }
+  return raw ? JSON.parse(raw) : {};
+}
+
+// --- Fitxers estàtics --------------------------------------------------------
+
+async function serveStatic(res, baseDir, relPath) {
+  let file = normalize(join(baseDir, decodeURIComponent(relPath)));
+  if (file !== baseDir && !file.startsWith(baseDir + sep)) {
+    res.writeHead(403);
+    return res.end();
+  }
+  if (relPath === "" || relPath.endsWith("/")) file = join(file, "index.html");
+  try {
+    const body = await readFile(file);
+    res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store" });
+    res.end(body);
+  } catch {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("No trobat");
+  }
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  try {
+    if (url.pathname.startsWith("/api/")) return await api(req, res, url);
+    if (url.pathname === "/sim") {
+      res.writeHead(302, { Location: "/sim/" });
+      return res.end();
+    }
+    if (url.pathname.startsWith("/sim/")) return await serveStatic(res, SIM, url.pathname.slice(5));
+    return await serveStatic(res, WEB, url.pathname.slice(1));
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: err.message }));
+  }
+}).listen(PORT, "127.0.0.1", () => {
+  console.log(`Simulador KONI:  http://localhost:${PORT}/sim/`);
+  console.log(`Web local:       http://localhost:${PORT}/`);
+});

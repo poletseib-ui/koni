@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- KONI · icona mestra (a sang, per a maskable). Contingut dins la zona segura del 80 %. -->
+  <rect width="512" height="512" fill="#174b2b"/>
+  <!-- pals -->
+  <line x1="132" y1="150" x2="132" y2="372" stroke="#8fbf9c" stroke-width="20" stroke-linecap="round"/>
+  <line x1="380" y1="150" x2="380" y2="372" stroke="#8fbf9c" stroke-width="20" stroke-linecap="round"/>
+  <!-- fils -->
+  <line x1="104" y1="212" x2="408" y2="212" stroke="#e8f1ea" stroke-width="12" stroke-linecap="round"/>
+  <line x1="104" y1="300" x2="408" y2="300" stroke="#e8f1ea" stroke-width="12" stroke-linecap="round"/>
+  <!-- llamp -->
+  <path d="M290 104 L178 278 L246 278 L218 408 L336 226 L268 226 Z" fill="#f5c518" stroke="#174b2b" stroke-width="12" stroke-linejoin="round"/>
+</svg>

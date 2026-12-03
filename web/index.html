@@ -6,6 +6,20 @@
   <meta name="theme-color" content="#174b2b">
   <title>KONI</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KONI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // Es guarda la invitació d'instal·lar (Android/Chrome) per mostrar el nostre botó.
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      window.__koniInstallPrompt = e;
+      dispatchEvent(new Event("koni-installable"));
+    });
+  </script>
 </head>
 <body>
   <main class="app">
@@ -20,13 +34,30 @@
       <div class="spinner"></div>
     </section>
 
+    <div class="banner" id="updateBanner" hidden>
+      <span>Hi ha una versió nova de KONI.</span>
+      <button class="small" id="updateButton" type="button">Actualitzar</button>
+    </div>
+
     <section class="card" id="noSession" hidden>
       <img class="cow" src="assets/cow-safe.png" alt="">
       <h2>Benvingut a KONI</h2>
-      <p class="muted">Per començar, escaneja el QR de la targeta d'alta del teu equip.</p>
+      <p class="muted">Per començar, escaneja amb la càmera del mòbil el QR de la targeta d'alta del teu equip.</p>
+      <a class="button secondary" href="alta.html">Escriure el codi d'alta</a>
     </section>
 
     <section id="devices" hidden></section>
+
+    <a class="button secondary" id="addDevice" href="alta.html" hidden>+ Afegir un altre equip</a>
+
+    <div class="modal" id="news" hidden>
+      <div class="modal-card">
+        <img class="app-icon small" src="icons/icon-192.png" alt="">
+        <h2 id="newsTitle">Novetats</h2>
+        <ul id="newsList"></ul>
+        <button id="newsClose" type="button">D'acord</button>
+      </div>
+    </div>
 
     <p class="muted small" id="status"></p>
   </main>

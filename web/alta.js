@@ -1,10 +1,12 @@
 // KONI · Alta d'un equip amb el QR de la targeta d'alta
-// Flux: codi → finca i nom → muntatge → prova (primera lectura) → llindar → correu → fet
+// Flux: instal·lar l'app → codi → finca i nom → muntatge (opcional) → prova → llindar → correu → fet
+// Mode instal·lació (alta.html?d=<id>): equip ja registrat → muntatge → prova → llindar → fet
 
-import { supabase, ensureSession, appUrl, formatKv } from "./lib/supabase.js";
+import { supabase, getSession, ensureSession, appUrl, formatKv } from "./lib/supabase.js";
+import { isStandalone, isIos, registerServiceWorker, PENDING_CLAIM_KEY } from "./lib/pwa.js";
 
 const STEPS = [
-  "step-codi", "step-finca", "step-muntatge", "step-prova",
+  "step-instal", "step-codi", "step-finca", "step-muntatge", "step-prova",
   "step-llindar", "step-correu", "step-fet",
 ];
 const PROVA_TIMEOUT_S = 6 * 60;
@@ -18,6 +20,9 @@ const state = {
   deviceName: "",
   farmName: "",
   firstKv: null,
+  installMode: false, // true quan venim de l'app per instal·lar un equip ja registrat
+  installed: false,   // s'ha fet el muntatge i la prova
+  hasEmail: false,
 };
 
 // ---------------------------------------------------------------------
@@ -26,9 +31,11 @@ const state = {
 
 function show(stepId) {
   for (const id of ["step-carregant", ...STEPS]) $(id).hidden = id !== stepId;
-  const index = STEPS.indexOf(stepId);
-  $("progress").innerHTML = STEPS.slice(1)
-    .map((_, i) => `<span class="${i < index ? "done" : ""}"></span>`)
+  const skipped = state.installMode ? ["step-instal", "step-codi", "step-finca", "step-correu"] : ["step-instal"];
+  const visible = STEPS.filter((id) => !skipped.includes(id));
+  const position = stepId === "step-instal" ? -1 : visible.indexOf(stepId);
+  $("progress").innerHTML = visible.slice(1)
+    .map((_, i) => `<span class="${i < position ? "done" : ""}"></span>`)
     .join("");
   window.scrollTo(0, 0);
 }
@@ -56,6 +63,7 @@ async function checkCode(code) {
 
   const { data, error } = await supabase.rpc("claim_preview", { p_claim_code: state.claimCode });
   if (error || !data) {
+    if (!error) localStorage.removeItem(PENDING_CLAIM_KEY);
     show("step-codi");
     $("codeInput").value = state.claimCode;
     showError("codeError", error
@@ -140,9 +148,10 @@ $("fincaButton").addEventListener("click", async () => {
   state.deviceId = data;
   state.deviceName = deviceName;
   state.farmName = farmId ? selected.closest("label").dataset.name : farmName;
-  // El codi ja està gastat: el traiem de l'adreça perquè no es reutilitzi en recarregar.
+  // El codi ja està gastat: el traiem de l'adreça i de la memòria perquè no es reutilitzi.
+  localStorage.removeItem(PENDING_CLAIM_KEY);
   history.replaceState(null, "", location.pathname);
-  show("step-muntatge");
+  showMuntatge();
 });
 
 // ---------------------------------------------------------------------
@@ -155,7 +164,21 @@ for (const check of checks) {
     $("muntatgeButton").disabled = !checks.every((c) => c.checked);
   });
 }
+function showMuntatge() {
+  $("muntatgeLater").textContent = state.installMode ? "Ara no, tornar a l'app" : "Ara no, l'instal·laré més tard";
+  if (state.installMode) $("muntatgeHint").textContent = "Munta l'equip al fil i comprova cada punt.";
+  show("step-muntatge");
+}
+
 $("muntatgeButton").addEventListener("click", startProva);
+$("muntatgeLater").addEventListener("click", () => {
+  if (state.installMode) {
+    location.href = appUrl("");
+    return;
+  }
+  state.installed = false;
+  showLlindar();
+});
 
 // ---------------------------------------------------------------------
 // 4. Prova: esperar la primera lectura
@@ -200,6 +223,7 @@ function startProva() {
     if (data?.length) {
       clearInterval(provaTimer);
       state.firstKv = Number(data[0].voltage_kv);
+      state.installed = true;
       $("provaValue").textContent = formatKv(state.firstKv);
       $("provaWaiting").hidden = true;
       $("provaOk").hidden = false;
@@ -246,7 +270,9 @@ $("llindarButton").addEventListener("click", async () => {
   busy($("llindarButton"), false, "Guardar");
 
   if (error) return showError("llindarError", "No s'ha pogut guardar. Torna-ho a provar.");
-  show("step-correu");
+  // Qui ja té el correu guardat (o ve de l'app a instal·lar) no l'ha de tornar a posar.
+  if (state.installMode || state.hasEmail) showFet();
+  else show("step-correu");
 });
 
 // ---------------------------------------------------------------------
@@ -287,22 +313,111 @@ $("correuSkip").addEventListener("click", showFet);
 // ---------------------------------------------------------------------
 
 function showFet() {
+  $("fetTitle").textContent = state.installed ? "Tot a punt!" : "Equip registrat";
   $("fetSummary").textContent = `${state.deviceName} · ${state.farmName}`;
+  $("fetPending").hidden = state.installed;
   show("step-fet");
+}
+
+// ---------------------------------------------------------------------
+// 0. Instal·lar l'app al mòbil (primer pas quan s'obre des del navegador)
+// ---------------------------------------------------------------------
+
+function showInstal(code) {
+  $("instalCode").textContent = code.length === 10 ? `${code.slice(0, 5)}-${code.slice(5)}` : code;
+  const render = () => {
+    const canPrompt = !!window.__koniInstallPrompt;
+    $("instalAndroid").hidden = !canPrompt;
+    $("instalIos").hidden = canPrompt || !isIos();
+    $("instalOther").hidden = canPrompt || isIos();
+  };
+  render();
+  window.addEventListener("koni-installable", render);
+  show("step-instal");
+}
+
+$("instalButton").addEventListener("click", async () => {
+  const installPrompt = window.__koniInstallPrompt;
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice;
+  window.__koniInstallPrompt = null;
+  if (outcome === "accepted") {
+    installedNotice();
+  } else {
+    $("instalAndroid").hidden = true;
+    $("instalOther").hidden = false;
+  }
+});
+
+window.addEventListener("appinstalled", installedNotice);
+
+function installedNotice() {
+  $("instalAndroid").hidden = true;
+  $("instalOther").hidden = true;
+  $("instalIos").hidden = true;
+  $("instalDone").hidden = false;
+}
+
+$("instalSkip").addEventListener("click", () => startAlta(state.claimCode));
+
+// ---------------------------------------------------------------------
+// Mode instal·lació: equip ja registrat, venim de l'app
+// ---------------------------------------------------------------------
+
+async function startInstallMode(deviceId) {
+  state.installMode = true;
+  const session = await getSession();
+  const { data: device } = session
+    ? await supabase.from("devices").select("id, code, name, farms(name)").eq("id", deviceId).maybeSingle()
+    : { data: null };
+  if (!device) {
+    location.replace(appUrl(""));
+    return;
+  }
+  state.deviceId = device.id;
+  state.deviceCode = device.code;
+  state.deviceName = device.name || device.code;
+  state.farmName = device.farms?.name ?? "";
+  $("pageTitle").textContent = `Instal·lar ${state.deviceName}`;
+  showMuntatge();
 }
 
 // ---------------------------------------------------------------------
 // Inici
 // ---------------------------------------------------------------------
 
-(async function init() {
+async function startAlta(code) {
+  show("step-carregant");
   try {
-    await ensureSession();
+    const session = await ensureSession();
+    state.hasEmail = !!session.user?.email;
   } catch {
     show("step-codi");
     showError("codeError", "No s'ha pogut connectar. Comprova la connexió i recarrega la pàgina.");
     return;
   }
-  const code = new URLSearchParams(location.search).get("c") ?? "";
   await checkCode(code);
+}
+
+(async function init() {
+  registerServiceWorker();
+  const params = new URLSearchParams(location.search);
+
+  if (params.get("d")) {
+    await startInstallMode(params.get("d"));
+    return;
+  }
+
+  // El codi del QR es guarda al mòbil: si s'instal·la l'app, l'alta continua dins l'app.
+  const fromUrl = (params.get("c") ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (fromUrl) localStorage.setItem(PENDING_CLAIM_KEY, fromUrl);
+  const code = fromUrl || localStorage.getItem(PENDING_CLAIM_KEY) || "";
+  state.claimCode = code;
+
+  if (code && !isStandalone()) {
+    showInstal(code);
+    return;
+  }
+  await startAlta(code);
 })();

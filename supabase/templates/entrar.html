@@ -1,0 +1,26 @@
+<!-- KONI · Plantilla "Magic link" de Supabase Auth (entrar des d'un altre mòbil).
+     Assumpte: El teu enllaç per entrar a KONI
+     Variables: {{ .ConfirmationURL }} -->
+<div style="background:#f3f5f4;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#18212b">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden">
+    <div style="background:#174b2b;padding:20px 24px">
+      <img src="https://poletseib-ui.github.io/koni/icons/icon-192.png" width="40" height="40" alt="" style="vertical-align:middle;border-radius:10px">
+      <span style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:4px;vertical-align:middle;margin-left:10px">KONI</span>
+    </div>
+    <div style="padding:24px">
+      <h1 style="font-size:20px;margin:0 0 12px">Entra a KONI</h1>
+      <p style="font-size:15px;line-height:1.5;margin:0 0 20px">
+        Toca el botó per entrar a l'app KONI en aquest mòbil. L'enllaç només funciona una vegada i caduca en una hora.
+      </p>
+      <p style="text-align:center;margin:0 0 24px">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#174b2b;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:10px">Entrar a KONI</a>
+      </p>
+      <p style="font-size:13px;line-height:1.5;color:#5b6672;margin:0">
+        Si no has demanat entrar, ignora aquest missatge.
+      </p>
+    </div>
+    <div style="border-top:1px solid #dde3e8;padding:14px 24px;font-size:12px;color:#5b6672">
+      KONI · Control de la tensió del pastor elèctric
+    </div>
+  </div>
+</div>

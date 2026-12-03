@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <title>Etiqueta i targeta KONI</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #18212b; margin: 0; padding: 12mm; background: #f3f5f4; }
+    .toolbar { margin-bottom: 8mm; display: flex; gap: 8px; align-items: center; }
+    .toolbar button { font: inherit; font-weight: 600; padding: 8px 14px; border: 0; border-radius: 8px; background: #174b2b; color: #fff; cursor: pointer; }
+    .sheet { display: flex; gap: 12mm; flex-wrap: wrap; align-items: flex-start; }
+    .cut { border: 1px dashed #9aa5ae; background: #fff; }
+    h2 { font-size: 11pt; color: #5b6672; margin: 0 0 3mm; font-weight: 600; }
+
+    /* Etiqueta de l'equip: 50 x 30 mm */
+    .label { width: 50mm; height: 30mm; padding: 2.5mm; display: flex; gap: 2.5mm; align-items: center; }
+    .label canvas { width: 24mm !important; height: 24mm !important; }
+    .label .brand { font-weight: 800; letter-spacing: .15em; color: #174b2b; font-size: 9pt; }
+    .label .code { font-family: ui-monospace, monospace; font-weight: 700; font-size: 8.5pt; margin-top: 1mm; }
+    .label .tiny { font-size: 5.5pt; color: #5b6672; margin-top: 1mm; }
+
+    /* Targeta d'alta: 85 x 55 mm (mida targeta de crèdit) */
+    .card { width: 85mm; height: 55mm; padding: 4mm; display: flex; gap: 4mm; }
+    .card canvas { width: 34mm !important; height: 34mm !important; }
+    .card .left { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .card .right { display: flex; flex-direction: column; justify-content: space-between; }
+    .card .brand { font-weight: 800; letter-spacing: .2em; color: #174b2b; font-size: 11pt; }
+    .card .title { font-weight: 700; font-size: 10pt; margin-top: 1mm; }
+    .card .steps { font-size: 7pt; line-height: 1.35; margin: 2mm 0 0; padding-left: 3.5mm; }
+    .card .claim { font-family: ui-monospace, monospace; font-weight: 700; font-size: 9.5pt; letter-spacing: .05em; margin-top: 1.5mm; }
+    .card .tiny { font-size: 6pt; color: #5b6672; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar, h2 { display: none; }
+      .cut { border-color: #c5ccd2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" onclick="print()">Imprimir</button>
+    <span id="status">Carregant...</span>
+  </div>
+
+  <div class="sheet">
+    <div>
+      <h2>Etiqueta de l'equip (50 × 30 mm)</h2>
+      <div class="cut label">
+        <canvas id="labelQr"></canvas>
+        <div>
+          <div class="brand">KONI</div>
+          <div class="code" id="labelCode"></div>
+          <div class="tiny">Control de tensió del pastor elèctric</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Targeta d'alta (85 × 55 mm)</h2>
+      <div class="cut card">
+        <div class="left">
+          <canvas id="cardQr"></canvas>
+          <div class="claim" id="claimCode"></div>
+        </div>
+        <div class="right">
+          <div>
+            <div class="brand">KONI</div>
+            <div class="title">Targeta d'alta</div>
+            <ol class="steps">
+              <li>Escaneja el QR amb el mòbil.</li>
+              <li>Posa el nom de la finca i on és l'equip.</li>
+              <li>Prem el botó del KONI i espera la primera lectura.</li>
+            </ol>
+          </div>
+          <div class="tiny">Equip <span id="cardDevice"></span> · Codi d'un sol ús.<br>Guarda la targeta fins a la instal·lació.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code");
+    const base = params.get("base") === "local" ? "local" : "public";
+    try {
+      const res = await fetch(`/api/devices/${encodeURIComponent(code)}/card?base=${base}`);
+      const card = await res.json();
+      if (!res.ok) throw new Error(card.error);
+      document.getElementById("labelCode").textContent = card.code;
+      document.getElementById("cardDevice").textContent = card.code;
+      document.getElementById("claimCode").textContent = `${card.claimCode.slice(0, 5)}-${card.claimCode.slice(5)}`;
+      await QRCode.toCanvas(document.getElementById("labelQr"), card.code, { width: 300, margin: 0, errorCorrectionLevel: "M" });
+      await QRCode.toCanvas(document.getElementById("cardQr"), card.altaUrl, { width: 400, margin: 0, errorCorrectionLevel: "M" });
+      document.getElementById("status").textContent =
+        base === "local" ? "Atenció: el QR apunta a la web local (només per proves en aquest ordinador)." : "";
+    } catch (err) {
+      document.getElementById("status").textContent = `Error: ${err.message}`;
+    }
+  </script>
+</body>
+</html>
