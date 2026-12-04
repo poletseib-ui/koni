@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#174b2b">
+  <meta name="theme-color" content="#0a0c0b">
   <title>KONI</title>
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="KONI">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
     // Es guarda la invitació d'instal·lar (Android/Chrome) per mostrar el nostre botó.
     addEventListener("beforeinstallprompt", (e) => {
@@ -23,140 +23,127 @@
 </head>
 <body>
   <main class="app">
+    <!-- Barra superior: enrere · títol · menú -->
+    <header class="topbar">
+      <button class="icon-button ghost" id="backButton" type="button" aria-label="Enrere">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="title">
+        <span class="wordmark" id="topEyebrow">KONI</span>
+        <strong id="topTitle"></strong>
+      </div>
+      <button class="icon-button" id="menuButton" type="button" aria-label="Menú i configuració" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </header>
+
     <div class="banner" id="updateBanner" hidden>
       <span>Hi ha una versió nova de KONI.</span>
       <button id="updateButton" type="button">Actualitzar</button>
     </div>
 
-    <button id="backButton" class="back-button" type="button" aria-label="Tornar al selector de sensors" hidden>
-      <span aria-hidden="true">&larr;</span>
-      Sensors
-    </button>
-
-    <header class="hero">
-      <div>
-        <p class="eyebrow" id="eyebrow">KONI</p>
-        <h1 id="appTitle">KONI</h1>
-      </div>
-      <div class="hero-actions">
-        <button id="refreshButton" type="button" hidden>Actualitzar</button>
-      </div>
-    </header>
-
     <!-- Carregant -->
-    <section id="loading" class="sensor-menu">
-      <p class="status">Carregant dades...</p>
-    </section>
+    <section id="loading"><div class="spinner"></div></section>
 
     <!-- Sense sessió -->
-    <section id="welcome" class="sensor-menu welcome" hidden>
-      <img class="cow-illustration" src="assets/cow-safe.png" alt="">
+    <section id="welcome" class="card center" hidden>
+      <img class="app-icon" src="icons/icon-192.png" alt="">
       <h2>Benvingut a KONI</h2>
-      <p>Per començar, escaneja amb la càmera del mòbil el QR de la targeta d'alta del teu equip.</p>
-      <a class="button secondary" href="alta.html">Escriure el codi d'alta</a>
+      <p class="muted">Escaneja amb la càmera del mòbil el QR de la targeta d'alta del teu equip, o l'enllaç d'invitació que t'han enviat.</p>
+      <a class="button secondary" href="alta.html">Escriure un codi</a>
     </section>
 
-    <!-- Menú de sensors -->
-    <section id="sensorMenu" class="sensor-menu" aria-label="Selecció de sensor" hidden>
-      <div class="panel-header">
+    <!-- ============ MENÚ: llista d'equips ============ -->
+    <section id="menuView" hidden>
+      <div id="farmList"></div>
+      <a class="button secondary" href="alta.html">+ Afegir un equip</a>
+    </section>
+
+    <!-- ============ EQUIP ============ -->
+    <section id="deviceView" hidden>
+      <div class="device-head">
         <div>
-          <h2>Selecciona el sensor</h2>
-          <p>Tria quin fil vols consultar.</p>
+          <span class="label" id="deviceFarm"></span>
+          <h1 id="deviceName"></h1>
+          <span class="chip ref" id="deviceCode" title="Número de referència de l'equip"></span>
+        </div>
+        <div class="device-switch" id="deviceSwitch" hidden>
+          <button class="icon-button" id="prevDevice" type="button" aria-label="Equip anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <span id="deviceIndex"></span>
+          <button class="icon-button" id="nextDevice" type="button" aria-label="Equip següent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
         </div>
       </div>
-      <div id="sensorCards"></div>
-      <div class="menu-actions">
-        <a class="button secondary" href="alta.html">+ Afegir un altre equip</a>
-      </div>
-    </section>
 
-    <!-- Vista d'un sensor -->
-    <section id="dashboard" hidden>
-      <nav class="device-nav" id="deviceNav" aria-label="Canviar de sensor" hidden>
-        <button class="arrow-button" id="prevDevice" type="button" aria-label="Sensor anterior">&lsaquo;</button>
-        <span id="deviceNavLabel"></span>
-        <button class="arrow-button" id="nextDevice" type="button" aria-label="Sensor següent">&rsaquo;</button>
-      </nav>
+      <p class="status-line" id="status" aria-live="polite"></p>
 
-      <section id="status" class="status" aria-live="polite">Carregant dades...</section>
-
-      <!-- Equip registrat però encara no instal·lat -->
-      <section id="pendingInstall" class="panel empty-state" hidden>
-        <h2>Pendent d'instal·lar</h2>
-        <p>Aquest equip encara no ha enviat cap lectura. Quan siguis al fil, munta'l i fes la prova.</p>
+      <!-- Registrat però encara sense instal·lar -->
+      <section class="card" id="pendingInstall" hidden>
+        <span class="chip warn"><span class="dot"></span>Pendent d'instal·lar</span>
+        <p class="muted" style="margin-top:10px">Aquest equip encara no ha enviat cap lectura. Quan siguis al fil, munta'l i fes la prova.</p>
         <a class="button" id="installLink" href="alta.html">Instal·lar ara</a>
       </section>
 
       <div id="readingsBlock">
-        <section class="last-reading" aria-label="Última lectura">
-          <article class="card card-primary" id="lastCard">
-            <div class="last-reading-layout">
-              <img id="cowImage" class="cow-illustration" src="assets/cow-safe.png" alt="">
-              <div class="last-reading-content">
-                <span>Tensió actual del fil</span>
-                <strong id="lastValue">--</strong>
-                <small id="lastTime">--</small>
-                <em class="threshold-note" id="thresholdNote"></em>
-              </div>
-            </div>
-          </article>
+        <section class="hero-metric" id="hero">
+          <span class="chip" id="stateChip"><span class="dot"></span><span id="stateText"></span></span>
+          <div class="big"><b id="lastValue">--</b><span>kV</span></div>
+          <span class="when" id="lastTime"></span>
+          <div class="gauge" aria-hidden="true"><div class="fill" id="gaugeFill"></div><div class="mark" id="gaugeMark"></div></div>
+          <div class="gauge-scale"><span>0</span><span id="gaugeMarkLabel"></span><span id="gaugeMax"></span></div>
         </section>
 
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2 id="chartTitle">Últimes 10 lectures</h2>
-              <p>Lectures del fil elèctric representades en kV</p>
-            </div>
-          </div>
-          <div id="chart" class="chart" role="img" aria-label="Gràfic de les lectures de tensió del fil"></div>
+        <div class="stats">
+          <div class="stat"><span class="label">Avís</span><b id="statThreshold">--</b></div>
+          <div class="stat"><span class="label">Mín 24 h</span><b id="statMin">--</b></div>
+          <div class="stat"><span class="label">Màx 24 h</span><b id="statMax">--</b></div>
+          <div class="stat"><span class="label">Lectures 24 h</span><b id="statCount">--</b></div>
+          <div class="stat"><span class="label">Bateria</span><b id="statBattery">--</b></div>
+          <div class="stat"><span class="label">Cobertura</span><b id="statSignal">--</b></div>
+        </div>
+
+        <div class="section-title">
+          <span class="label" id="chartTitle">Últimes 10 lectures</span>
+          <span class="label" id="pageLabel"></span>
+        </div>
+        <section class="card">
+          <div class="chart" id="chart" role="img" aria-label="Gràfic de les lectures de tensió del fil"></div>
           <div class="pager">
-            <button class="arrow-button" id="olderButton" type="button" aria-label="Lectures més antigues">&lsaquo; Anteriors</button>
-            <span id="pageLabel"></span>
-            <button class="arrow-button" id="newerButton" type="button" aria-label="Lectures més recents">Següents &rsaquo;</button>
+            <button class="small secondary" id="olderButton" type="button">&lsaquo; Anteriors</button>
+            <span id="pageRange"></span>
+            <button class="small secondary" id="newerButton" type="button">Següents &rsaquo;</button>
           </div>
         </section>
 
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Lectures</h2>
-              <p>Data i hora en horari local</p>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Data i hora</th>
-                  <th>Tensió del fil</th>
-                </tr>
-              </thead>
-              <tbody id="readingsTable"></tbody>
-            </table>
-          </div>
+        <section class="card">
+          <table>
+            <thead><tr><th>#</th><th>Data i hora</th><th class="kv">kV</th></tr></thead>
+            <tbody id="readingsTable"></tbody>
+          </table>
         </section>
       </div>
 
-      <section class="site-editor" aria-label="Nom del lloc">
-        <label for="siteNameInput">Ubicació del sensor</label>
-        <div class="site-editor-row">
-          <input id="siteNameInput" type="text" maxlength="80" placeholder="Exemple: Rasa nord - Vaques">
-          <button id="saveSiteNameButton" type="button">Guardar nom</button>
+      <div class="section-title"><span class="label">Ajustos de l'equip</span></div>
+      <section class="card">
+        <label for="siteNameInput">Ubicació (nom de l'equip)</label>
+        <div class="inline-form">
+          <input id="siteNameInput" type="text" maxlength="80" placeholder="Ex: Rasa nord">
+          <button class="small" id="saveSiteNameButton" type="button">Guardar</button>
         </div>
-        <small id="siteNameNote">El nom el veuen tots els membres de la finca.</small>
-      </section>
-
-      <section class="site-editor" aria-label="Avís de tensió baixa">
-        <label for="thresholdInput">Avisa'm si la tensió baixa de (kV)</label>
-        <div class="site-editor-row">
+        <label for="thresholdInput">Avisa'm si baixa de (kV)</label>
+        <div class="inline-form">
           <input id="thresholdInput" type="number" min="0" max="15" step="0.1" inputmode="decimal">
-          <button id="saveThresholdButton" type="button">Guardar avís</button>
+          <button class="small" id="saveThresholdButton" type="button">Guardar</button>
         </div>
-        <small id="thresholdSaved">Per sota d'aquest valor la vaca s'escapa i t'avisem.</small>
+        <p class="muted small" style="margin-top:12px">El nom i l'avís els veu tota la finca. El número de referència (<span class="mono" id="deviceCodeInline"></span>) és el que hi ha gravat a l'equip.</p>
       </section>
     </section>
+
+    <!-- ============ MENÚ I CONFIGURACIÓ ============ -->
+    <section id="configView" hidden></section>
 
     <div class="modal" id="news" hidden>
       <div class="modal-card">
@@ -166,6 +153,8 @@
         <button id="newsClose" type="button">D'acord</button>
       </div>
     </div>
+
+    <div class="toast" id="toast" hidden></div>
   </main>
 
   <script type="module" src="app.js"></script>

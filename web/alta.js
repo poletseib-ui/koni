@@ -1,12 +1,13 @@
 // KONI · Alta d'un equip amb el QR de la targeta d'alta
 // Flux: instal·lar l'app → codi → finca i nom → muntatge (opcional) → prova → llindar → correu → fet
 // Mode instal·lació (alta.html?d=<id>): equip ja registrat → muntatge → prova → llindar → fet
+// Invitació de la família (mateix camp de codi): codi → entrar a la finca → correu → fet
 
 import { supabase, getSession, ensureSession, appUrl, formatKv } from "./lib/supabase.js";
 import { isStandalone, isIos, registerServiceWorker, PENDING_CLAIM_KEY } from "./lib/pwa.js";
 
 const STEPS = [
-  "step-instal", "step-codi", "step-finca", "step-muntatge", "step-prova",
+  "step-instal", "step-codi", "step-invitacio", "step-finca", "step-muntatge", "step-prova",
   "step-llindar", "step-correu", "step-fet",
 ];
 const PROVA_TIMEOUT_S = 6 * 60;
@@ -20,6 +21,7 @@ const state = {
   deviceName: "",
   farmName: "",
   firstKv: null,
+  inviteMode: false,  // el codi és una invitació de la família
   installMode: false, // true quan venim de l'app per instal·lar un equip ja registrat
   installed: false,   // s'ha fet el muntatge i la prova
   hasEmail: false,
@@ -31,7 +33,11 @@ const state = {
 
 function show(stepId) {
   for (const id of ["step-carregant", ...STEPS]) $(id).hidden = id !== stepId;
-  const skipped = state.installMode ? ["step-instal", "step-codi", "step-finca", "step-correu"] : ["step-instal"];
+  const skipped = state.installMode
+    ? ["step-instal", "step-codi", "step-invitacio", "step-finca", "step-correu"]
+    : state.inviteMode
+      ? ["step-instal", "step-finca", "step-muntatge", "step-prova", "step-llindar"]
+      : ["step-instal", "step-invitacio"];
   const visible = STEPS.filter((id) => !skipped.includes(id));
   const position = stepId === "step-instal" ? -1 : visible.indexOf(stepId);
   $("progress").innerHTML = visible.slice(1)
@@ -62,6 +68,7 @@ async function checkCode(code) {
   }
 
   const { data, error } = await supabase.rpc("claim_preview", { p_claim_code: state.claimCode });
+  if (!error && !data && await checkInvite(state.claimCode)) return;
   if (error || !data) {
     if (!error) localStorage.removeItem(PENDING_CLAIM_KEY);
     show("step-codi");
@@ -77,6 +84,35 @@ async function checkCode(code) {
   await loadFarms();
   show("step-finca");
 }
+
+// Codi d'invitació de la família: mateix format que el codi d'alta.
+async function checkInvite(code) {
+  const { data, error } = await supabase.rpc("invite_preview", { p_code: code });
+  const invite = data?.[0];
+  if (error || !invite) return false;
+  state.inviteMode = true;
+  state.farmName = invite.farm_name;
+  $("pageTitle").textContent = "Invitació";
+  $("invitacioTitle").textContent = `Hola ${invite.invitee_name}! Uneix-te a ${invite.farm_name}`;
+  show("step-invitacio");
+  return true;
+}
+
+$("invitacioButton").addEventListener("click", async () => {
+  showError("invitacioError", "");
+  busy($("invitacioButton"), true, "Entrant...");
+  const { error } = await supabase.rpc("accept_farm_invite", { p_code: state.claimCode });
+  busy($("invitacioButton"), false, "Entrar a la finca");
+  if (error) {
+    showError("invitacioError", error.code === "P0002"
+      ? "Aquesta invitació ja s'ha utilitzat o ha caducat. Demana'n una de nova."
+      : "No s'ha pogut entrar. Torna-ho a provar.");
+    return;
+  }
+  localStorage.removeItem(PENDING_CLAIM_KEY);
+  if (state.hasEmail) showFet();
+  else show("step-correu");
+});
 
 $("codeButton").addEventListener("click", async () => {
   showError("codeError", "");
@@ -313,6 +349,13 @@ $("correuSkip").addEventListener("click", showFet);
 // ---------------------------------------------------------------------
 
 function showFet() {
+  if (state.inviteMode) {
+    $("fetTitle").textContent = `Benvingut a ${state.farmName}`;
+    $("fetSummary").textContent = "Ja pots veure els equips de la finca.";
+    $("fetPending").hidden = true;
+    show("step-fet");
+    return;
+  }
   $("fetTitle").textContent = state.installed ? "Tot a punt!" : "Equip registrat";
   $("fetSummary").textContent = `${state.deviceName} · ${state.farmName}`;
   $("fetPending").hidden = state.installed;
@@ -379,6 +422,7 @@ async function startInstallMode(deviceId) {
   state.deviceCode = device.code;
   state.deviceName = device.name || device.code;
   state.farmName = device.farms?.name ?? "";
+  $("backLink").href = `./#${device.id}`;
   $("pageTitle").textContent = `Instal·lar ${state.deviceName}`;
   showMuntatge();
 }
@@ -399,6 +443,9 @@ async function startAlta(code) {
   }
   await checkCode(code);
 }
+
+// Enrere: tornar a l'app. Es descarta el codi pendent perquè l'app no torni a obrir l'alta.
+$("backLink").addEventListener("click", () => localStorage.removeItem(PENDING_CLAIM_KEY));
 
 (async function init() {
   registerServiceWorker();

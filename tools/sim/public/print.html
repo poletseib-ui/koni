@@ -91,7 +91,7 @@
       document.getElementById("labelCode").textContent = card.code;
       document.getElementById("cardDevice").textContent = card.code;
       document.getElementById("claimCode").textContent = `${card.claimCode.slice(0, 5)}-${card.claimCode.slice(5)}`;
-      await QRCode.toCanvas(document.getElementById("labelQr"), card.code, { width: 300, margin: 0, errorCorrectionLevel: "M" });
+      await QRCode.toCanvas(document.getElementById("labelQr"), card.labelUrl, { width: 300, margin: 0, errorCorrectionLevel: "M" });
       await QRCode.toCanvas(document.getElementById("cardQr"), card.altaUrl, { width: 400, margin: 0, errorCorrectionLevel: "M" });
       document.getElementById("status").textContent =
         base === "local" ? "Atenció: el QR apunta a la web local (només per proves en aquest ordinador)." : "";

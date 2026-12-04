@@ -143,7 +143,9 @@ async function api(req, res, url) {
   // GET /api/devices/:code/card?base=public|local  -> dades per imprimir etiqueta i targeta
   if (action === "card" && req.method === "GET") {
     const base = url.searchParams.get("base") === "local" ? LOCAL_BASE : PUBLIC_BASE;
-    return json(200, { code, claimCode: readDeviceEnv(code).KONI_CLAIM_CODE, altaUrl: altaUrl(code, base) });
+    // labelUrl: el QR de l'etiqueta de l'equip obre aquest equip a l'app (si és teu).
+    const labelUrl = `${base}?equip=${encodeURIComponent(code)}`;
+    return json(200, { code, claimCode: readDeviceEnv(code).KONI_CLAIM_CODE, altaUrl: altaUrl(code, base), labelUrl });
   }
 
   // POST /api/devices/:code/reading {v, b, r}  -> el TTGO virtual envia una lectura

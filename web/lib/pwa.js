@@ -17,7 +17,7 @@ export function registerServiceWorker() {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-async function fetchVersion() {
+export async function fetchVersion() {
   try {
     const res = await fetch("version.json", { cache: "no-store" });
     return res.ok ? await res.json() : null;

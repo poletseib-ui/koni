@@ -1,10 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "date": "2026-12-04",
   "notes": [
-    "Torna el menú de sensors, la vaca, el gràfic i la taula de lectures.",
-    "Amb les fletxes ‹ › pots passar d'un sensor a l'altre.",
-    "Amb «Anteriors» i «Següents» pots veure lectures més antigues.",
-    "Pots canviar el nom del sensor i el valor de l'avís des de l'app."
+    "Disseny nou, fosc i més clar per llegir al camp.",
+    "Menú (≡) amb la configuració: nom de la finca, família, equips i compte.",
+    "Convida la família per WhatsApp perquè vegi els mateixos equips.",
+    "Demana un equip nou o escriu-nos per WhatsApp des del menú.",
+    "Cada equip mostra el seu número de referència (KONI-XXXXX), el mateix que porta gravat."
   ]
 }
