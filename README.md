@@ -35,6 +35,18 @@ node tools/sim/server.mjs
 3. Commit i push a `main`: GitHub Pages ho publica en un minut.
 4. Cada usuari veu "KONI s'ha actualitzat" amb les novetats el pròxim cop que obri l'app (i un avís "Actualitzar" si la tenia oberta).
 
+## Recuperar l'accés d'un client
+
+Si un client canvia de mòbil o esborra l'app i no té ningú de la família a la finca:
+
+1. Et diu la referència de l'equip (KONI-XXXXX, la de la xapa). Comprova que és realment el client.
+2. Genera l'enllaç: `node tools/admin/recuperar.mjs KONI-XXXXX` (amb `--local` per al simulador).
+3. Envia-li el missatge que surt per WhatsApp. L'enllaç dona accés com a propietari, és d'un sol ús i caduca en 48 hores.
+4. Quan hagi entrat, des del menú de l'app pot treure l'accés antic.
+
+Entrar amb codi per correu ("Ja tinc compte") ja està fet però desactivat (`EMAIL_LOGIN` a `web/config.js`).
+Per activar-lo cal un SMTP propi a Supabase i la plantilla `supabase/templates/entrar.html` (Magic link).
+
 ## Icona
 
 La icona mestra és `tools/icons/koni-icon.svg`. Després de canviar-la: `node tools/icons/render.mjs` (fa servir Chrome per generar els PNG de `web/icons/`).

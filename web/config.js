@@ -6,3 +6,8 @@ export const SUPABASE_KEY = "sb_publishable_U22YJusj8IlsNNlAIBzevg_lNBQoU4o";
 // Número de WhatsApp de KONI per a comandes i suport (format internacional sense +, ex: 34600000000).
 // Buit: el botó obre WhatsApp perquè l'usuari triï el contacte.
 export const SUPPORT_WHATSAPP = "";
+
+// Entrar amb codi per correu ("Ja tinc compte"). Necessita un SMTP propi a Supabase
+// i la plantilla supabase/templates/entrar.html. Mentre sigui false, la recuperació
+// es fa amb una invitació de la família o un enllaç de KONI (tools/admin/recuperar.mjs).
+export const EMAIL_LOGIN = false;

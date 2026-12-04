@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0c0b">
+  <meta name="theme-color" content="#07110b">
   <title>Alta KONI</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
@@ -81,11 +81,24 @@
       <button id="codeButton" type="button">Continuar</button>
     </section>
 
+    <!-- La targeta ja s'ha utilitzat: l'equip té propietari -->
+    <section class="card" id="step-usat" hidden>
+      <span class="label">Targeta d'alta</span>
+      <h2>Aquest equip ja té propietari</h2>
+      <p class="muted">Aquesta targeta ja s'ha fet servir per donar d'alta l'equip. Si és teu i has canviat de mòbil o has esborrat l'app:</p>
+      <ul class="howto" style="margin:10px 0 0">
+        <li>Demana a algú de la família que et torni a convidar des del seu menú.</li>
+        <li>O escriu a KONI amb la referència de l'equip i t'enviarem un enllaç per recuperar l'accés.</li>
+      </ul>
+      <a class="button" id="usatHelp" href="#" target="_blank" rel="noopener">Escriure a KONI per WhatsApp</a>
+      <a class="button secondary" id="usatLogin" href="./?entrar" hidden>Entrar amb el correu</a>
+    </section>
+
     <!-- Invitació de la família -->
     <section class="card" id="step-invitacio" hidden>
-      <span class="label">Invitació</span>
+      <span class="label" id="invitacioLabel">Invitació</span>
       <h2 id="invitacioTitle"></h2>
-      <p class="muted">Veuràs els mateixos equips que la resta de la família i rebràs els mateixos avisos.</p>
+      <p class="muted" id="invitacioText">Veuràs els mateixos equips que la resta de la família i rebràs els mateixos avisos.</p>
       <div class="notice error" id="invitacioError" hidden></div>
       <button id="invitacioButton" type="button">Entrar a la finca</button>
     </section>
@@ -158,7 +171,7 @@
     <!-- 6. Guardar l'accés amb el correu -->
     <section class="card" id="step-correu" hidden>
       <h2>Guarda l'accés</h2>
-      <p class="muted">Amb el teu correu podràs entrar des d'un altre mòbil i no perdràs l'accés si canvies de telèfon.</p>
+      <p class="muted" id="correuText">Amb el teu correu podràs entrar des d'un altre mòbil i no perdràs l'accés si canvies de telèfon.</p>
       <label for="emailInput">Correu electrònic</label>
       <input id="emailInput" type="email" autocomplete="email" placeholder="nom@exemple.com">
       <p class="muted small">Et farem arribar un correu per confirmar-lo. Ve del nostre proveïdor, <strong>Supabase Auth</strong>, i està en anglès.</p>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0c0b">
+  <meta name="theme-color" content="#07110b">
   <title>KONI</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
@@ -49,8 +49,39 @@
     <section id="welcome" class="card center" hidden>
       <img class="app-icon" src="icons/icon-192.png" alt="">
       <h2>Benvingut a KONI</h2>
-      <p class="muted">Escaneja amb la càmera del mòbil el QR de la targeta d'alta del teu equip, o l'enllaç d'invitació que t'han enviat.</p>
-      <a class="button secondary" href="alta.html">Escriure un codi</a>
+      <p class="muted">Control de la tensió del pastor elèctric.</p>
+      <button id="loginStart" type="button" hidden>Ja tinc compte</button>
+      <a class="button" id="codeStart" href="alta.html">Tinc un codi</a>
+      <p class="muted small">Codi d'un equip nou, invitació de la família o enllaç de recuperació.</p>
+      <p class="muted small" id="recoverHint" style="margin-top:14px">Has canviat de mòbil? Demana a algú de la família que et torni a convidar, o <a id="welcomeHelp" href="#" target="_blank" rel="noopener">escriu a KONI</a> amb la referència de l'equip (KONI-XXXXX).</p>
+    </section>
+
+    <!-- Entrar amb el correu (mòbil nou o app esborrada) -->
+    <section id="loginView" hidden>
+      <section class="card" id="loginEmailStep">
+        <span class="label">Entrar</span>
+        <h2>Entra amb el teu correu</h2>
+        <p class="muted">T'enviarem un codi per tornar a veure les teves finques i equips.</p>
+        <label for="loginEmail">Correu electrònic</label>
+        <input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="nom@exemple.com">
+        <div class="notice error" id="loginEmailError" hidden></div>
+        <button id="loginSend" type="button">Enviar codi</button>
+        <p class="muted small" style="margin-top:14px">No havies guardat el correu? Demana a algú de la família que et torni a convidar, o <a id="loginHelp" href="#" target="_blank" rel="noopener">escriu a KONI</a> amb la referència de l'equip (KONI-XXXXX).</p>
+      </section>
+      <section class="card" id="loginCodeStep" hidden>
+        <span class="label">Entrar</span>
+        <h2>Mira el correu</h2>
+        <p class="muted">T'hem enviat un codi a <strong id="loginEmailShown"></strong>. Escriu-lo aquí.</p>
+        <label for="loginCode">Codi</label>
+        <input id="loginCode" class="mono" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="font-size:1.6rem;letter-spacing:0.3em;text-align:center">
+        <div class="notice error" id="loginCodeError" hidden></div>
+        <button id="loginVerify" type="button">Entrar</button>
+        <div class="button-row">
+          <button class="secondary small" id="loginResend" type="button">Tornar a enviar</button>
+          <button class="secondary small" id="loginChange" type="button">Canviar correu</button>
+        </div>
+        <p class="muted small" style="margin-top:12px">No t'arriba? Mira el correu brossa.</p>
+      </section>
     </section>
 
     <!-- ============ MENÚ: llista d'equips ============ -->

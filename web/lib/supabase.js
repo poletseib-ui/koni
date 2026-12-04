@@ -12,11 +12,12 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 export async function getSession() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return null;
-  const { error } = await supabase.auth.getUser();
+  const { data: fresh, error } = await supabase.auth.getUser();
   if (error && [401, 403, 404].includes(error.status)) {
     await supabase.auth.signOut({ scope: "local" });
     return null;
   }
+  if (fresh?.user) data.session.user = fresh.user; // dades del compte al dia (correu confirmat, etc.)
   return data.session;
 }
 
@@ -32,6 +33,18 @@ export async function ensureSession() {
 // Adreça base de l'app (funciona a GitHub Pages i en local).
 export function appUrl(page = "") {
   return new URL(page, new URL(".", location.href)).href;
+}
+
+// Missatge entenedor quan no es pot guardar el correu del compte.
+export function emailErrorText(error) {
+  if (error.code === "email_exists" || /already (been )?registered/i.test(error.message ?? "")) {
+    return "Aquest correu ja està guardat en un altre compte KONI. Cada persona ha de fer servir un correu diferent.";
+  }
+  if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+    return "S'han enviat massa correus. Prova-ho d'aquí una estona.";
+  }
+  if (error.code === "email_address_invalid") return "Aquest correu no és vàlid.";
+  return "No s'ha pogut enviar el correu. Revisa'l i torna-ho a provar.";
 }
 
 export function formatKv(value) {

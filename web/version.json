@@ -1,11 +1,9 @@
 {
-  "version": "0.4.0",
-  "date": "2026-12-04",
+  "version": "0.5.0",
+  "date": "2026-12-05",
   "notes": [
-    "Disseny nou, fosc i més clar per llegir al camp.",
-    "Menú (≡) amb la configuració: nom de la finca, família, equips i compte.",
-    "Convida la família per WhatsApp perquè vegi els mateixos equips.",
-    "Demana un equip nou o escriu-nos per WhatsApp des del menú.",
-    "Cada equip mostra el seu número de referència (KONI-XXXXX), el mateix que porta gravat."
+    "Si canvies de mòbil o esborres l'app, KONI et pot enviar un enllaç per recuperar l'accés a la teva finca.",
+    "Si escaneges la targeta d'un equip que ja té propietari, l'app t'explica com recuperar l'accés.",
+    "Colors més verds i missatges més clars quan el correu ja està en ús."
   ]
 }

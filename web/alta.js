@@ -3,11 +3,12 @@
 // Mode instal·lació (alta.html?d=<id>): equip ja registrat → muntatge → prova → llindar → fet
 // Invitació de la família (mateix camp de codi): codi → entrar a la finca → correu → fet
 
-import { supabase, getSession, ensureSession, appUrl, formatKv } from "./lib/supabase.js";
+import { supabase, getSession, ensureSession, appUrl, formatKv, emailErrorText } from "./lib/supabase.js";
 import { isStandalone, isIos, registerServiceWorker, PENDING_CLAIM_KEY } from "./lib/pwa.js";
+import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
 
 const STEPS = [
-  "step-instal", "step-codi", "step-invitacio", "step-finca", "step-muntatge", "step-prova",
+  "step-instal", "step-codi", "step-usat", "step-invitacio", "step-finca", "step-muntatge", "step-prova",
   "step-llindar", "step-correu", "step-fet",
 ];
 const PROVA_TIMEOUT_S = 6 * 60;
@@ -38,7 +39,7 @@ function show(stepId) {
     : state.inviteMode
       ? ["step-instal", "step-finca", "step-muntatge", "step-prova", "step-llindar"]
       : ["step-instal", "step-invitacio"];
-  const visible = STEPS.filter((id) => !skipped.includes(id));
+  const visible = STEPS.filter((id) => !skipped.includes(id) && id !== "step-usat");
   const position = stepId === "step-instal" ? -1 : visible.indexOf(stepId);
   $("progress").innerHTML = visible.slice(1)
     .map((_, i) => `<span class="${i < position ? "done" : ""}"></span>`)
@@ -69,6 +70,7 @@ async function checkCode(code) {
 
   const { data, error } = await supabase.rpc("claim_preview", { p_claim_code: state.claimCode });
   if (!error && !data && await checkInvite(state.claimCode)) return;
+  if (!error && !data && await checkUsed(state.claimCode)) return;
   if (error || !data) {
     if (!error) localStorage.removeItem(PENDING_CLAIM_KEY);
     show("step-codi");
@@ -85,15 +87,37 @@ async function checkCode(code) {
   show("step-finca");
 }
 
+// Targeta d'alta ja utilitzada: l'equip té propietari. Es proposa entrar amb el correu.
+async function checkUsed(code) {
+  const { data } = await supabase.rpc("claim_code_used", { p_claim_code: code });
+  if (!data) return false;
+  localStorage.removeItem(PENDING_CLAIM_KEY);
+  $("pageTitle").textContent = "Equip ja registrat";
+  $("usatHelp").href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-")}`;
+  $("usatLogin").hidden = !EMAIL_LOGIN;
+  show("step-usat");
+  $("progress").innerHTML = "";
+  return true;
+}
+
 // Codi d'invitació de la família: mateix format que el codi d'alta.
 async function checkInvite(code) {
   const { data, error } = await supabase.rpc("invite_preview", { p_code: code });
   const invite = data?.[0];
   if (error || !invite) return false;
   state.inviteMode = true;
+  state.recovery = invite.is_recovery;
   state.farmName = invite.farm_name;
-  $("pageTitle").textContent = "Invitació";
-  $("invitacioTitle").textContent = `Hola ${invite.invitee_name}! Uneix-te a ${invite.farm_name}`;
+  if (invite.is_recovery) {
+    $("pageTitle").textContent = "Recuperar l'accés";
+    $("invitacioLabel").textContent = "Recuperació";
+    $("invitacioTitle").textContent = `Recupera l'accés a ${invite.farm_name}`;
+    $("invitacioText").textContent = "Tornaràs a veure els equips i l'historial de la finca, com a propietari.";
+    $("invitacioButton").textContent = "Recuperar l'accés";
+  } else {
+    $("pageTitle").textContent = "Invitació";
+    $("invitacioTitle").textContent = `Hola ${invite.invitee_name}! Uneix-te a ${invite.farm_name}`;
+  }
   show("step-invitacio");
   return true;
 }
@@ -102,7 +126,7 @@ $("invitacioButton").addEventListener("click", async () => {
   showError("invitacioError", "");
   busy($("invitacioButton"), true, "Entrant...");
   const { error } = await supabase.rpc("accept_farm_invite", { p_code: state.claimCode });
-  busy($("invitacioButton"), false, "Entrar a la finca");
+  busy($("invitacioButton"), false, state.recovery ? "Recuperar l'accés" : "Entrar a la finca");
   if (error) {
     showError("invitacioError", error.code === "P0002"
       ? "Aquesta invitació ja s'ha utilitzat o ha caducat. Demana'n una de nova."
@@ -330,9 +354,7 @@ $("correuButton").addEventListener("click", async () => {
   busy($("correuButton"), false, "Enviar enllaç");
 
   if (error) {
-    return showError("correuError", error.status === 429
-      ? "S'han enviat massa correus. Prova-ho d'aquí una estona."
-      : "No s'ha pogut enviar el correu. Revisa'l i torna-ho a provar.");
+    return showError("correuError", emailErrorText(error));
   }
 
   $("correuOk").hidden = false;
@@ -350,8 +372,10 @@ $("correuSkip").addEventListener("click", showFet);
 
 function showFet() {
   if (state.inviteMode) {
-    $("fetTitle").textContent = `Benvingut a ${state.farmName}`;
-    $("fetSummary").textContent = "Ja pots veure els equips de la finca.";
+    $("fetTitle").textContent = state.recovery ? `Benvingut de nou a ${state.farmName}` : `Benvingut a ${state.farmName}`;
+    $("fetSummary").textContent = state.recovery
+      ? "Ja tornes a veure els equips. Des del menú pots treure l'accés del mòbil antic."
+      : "Ja pots veure els equips de la finca.";
     $("fetPending").hidden = true;
     show("step-fet");
     return;
@@ -446,6 +470,10 @@ async function startAlta(code) {
 
 // Enrere: tornar a l'app. Es descarta el codi pendent perquè l'app no torni a obrir l'alta.
 $("backLink").addEventListener("click", () => localStorage.removeItem(PENDING_CLAIM_KEY));
+
+if (!EMAIL_LOGIN) {
+  $("correuText").textContent = "Guarda el teu correu: ens servirà per contactar-te i, més endavant, per entrar des d'un altre mòbil.";
+}
 
 (async function init() {
   registerServiceWorker();

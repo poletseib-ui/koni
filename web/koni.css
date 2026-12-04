@@ -5,14 +5,14 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0a0c0b;
-  --surface: #141716;
-  --surface-2: #1c201e;
-  --line: #2a302d;
+  --bg: #07110b;
+  --surface: #0e1b13;
+  --surface-2: #15261b;
+  --line: #22392a;
   --text: #f4f6f5;
-  --muted: #8b938f;
+  --muted: #8aa093;
   --accent: #f5c518;      /* groc del llamp */
-  --accent-ink: #0a0c0b;
+  --accent-ink: #07110b;
   --ok: #2bd46b;
   --warn: #ff9f0a;
   --danger: #ff453a;
@@ -66,7 +66,7 @@ p { line-height: 1.5; }
   gap: 8px;
   margin: 0 -16px 16px;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: rgba(10, 12, 11, 0.92);
+  background: rgba(7, 17, 11, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);

@@ -4,9 +4,9 @@
 //   #config      menú i configuració: finca, família, equips, compte, suport
 //   ?equip=CODI  obre directament l'equip (QR de l'etiqueta)
 
-import { supabase, getSession, escapeHtml, appUrl } from "./lib/supabase.js";
+import { supabase, getSession, escapeHtml, appUrl, emailErrorText } from "./lib/supabase.js";
 import { registerServiceWorker, watchVersion, fetchVersion, PENDING_CLAIM_KEY } from "./lib/pwa.js";
-import { SUPPORT_WHATSAPP } from "./config.js";
+import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
 
 const PAGE_SIZE = 10;
 const DEFAULT_THRESHOLD_KV = 3.0;
@@ -164,7 +164,8 @@ function setTop({ eyebrow = "KONI", title = "", back = false }) {
 }
 
 function showView(id) {
-  for (const view of ["menuView", "deviceView", "configView"]) $(view).hidden = view !== id;
+  for (const view of ["menuView", "deviceView", "configView", "loginView"]) $(view).hidden = view !== id;
+  $("welcome").hidden = true;
   window.scrollTo(0, 0);
 }
 
@@ -187,7 +188,7 @@ function renderMenu() {
   document.title = "KONI";
   showView("menuView");
 
-  $("farmList").innerHTML = state.farms.map((farm) => {
+  $("farmList").innerHTML = accountReminder() + state.farms.map((farm) => {
     const devices = state.devices.filter((d) => d.farm_id === farm.id);
     const alerts = devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
     return `
@@ -197,6 +198,18 @@ function renderMenu() {
       </div>
       <div class="tiles">${devices.map(tile).join("") || '<p class="muted">Cap equip encara.</p>'}</div>`;
   }).join('<div style="height:20px"></div>');
+}
+
+// Avís mentre el compte no tingui correu: sense correu, si canvies de mòbil perds l'accés.
+function accountReminder() {
+  const user = state.session.user;
+  if (user.email || !EMAIL_LOGIN) return "";
+  if (user.new_email) {
+    return `<a class="notice" href="#config" style="display:block;text-decoration:none;color:inherit;margin-bottom:16px">
+      Confirma el correu: obre l'enllaç que t'hem enviat a <strong>${escapeHtml(user.new_email)}</strong>.</a>`;
+  }
+  return `<a class="notice" href="#config" style="display:block;text-decoration:none;color:inherit;margin-bottom:16px">
+    <strong>Guarda el teu correu</strong> per no perdre l'accés si canvies de mòbil o esborres l'app. Toca aquí.</a>`;
 }
 
 function tile(device) {
@@ -292,7 +305,8 @@ function renderDevice() {
   $("stateChip").className = `chip ${status.chip}`;
   $("stateText").textContent = status.text;
   $("lastValue").textContent = fmt1(latest.kv);
-  $("lastTime").textContent = `${formatDateTime(latest.time)} · ${relative(latest.time)}`;
+  const ago = relative(latest.time);
+  $("lastTime").textContent = ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`;
 
   // Barra amb la marca de l'avís
   const scaleMax = Math.max(8, Math.ceil(Math.max(latest.kv, threshold) * 1.25));
@@ -345,15 +359,15 @@ function renderChart(threshold) {
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.kv).toFixed(1)}`).join(" ");
   const area = `${line} L${x(points.length - 1).toFixed(1)} ${pad.top + ih} L${x(0).toFixed(1)} ${pad.top + ih} Z`;
   const ticks = [minY, (minY + maxY) / 2, maxY].map((v) => `
-    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="#2a302d" stroke-width="1"/>
-    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="#8b938f" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
+    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="#22392a" stroke-width="1"/>
+    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="#8aa093" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
   const every = points.length > 6 ? 2 : 1;
   const nodes = points.map((p, i) => {
     const below = p.kv < threshold;
     const c = below ? "#ff453a" : "#2bd46b";
     const xLabel = (points.length - 1 - i) % every === 0
-      ? `<text x="${x(i)}" y="${H - 8}" fill="#8b938f" font-size="8.5" text-anchor="middle">${sameDay(p.time, new Date()) ? time(p.time) : p.time.toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit" })}</text>` : "";
-    return `<circle cx="${x(i)}" cy="${y(p.kv)}" r="3.5" fill="#0a0c0b" stroke="${c}" stroke-width="2"/>
+      ? `<text x="${x(i)}" y="${H - 8}" fill="#8aa093" font-size="8.5" text-anchor="middle">${sameDay(p.time, new Date()) ? time(p.time) : p.time.toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit" })}</text>` : "";
+    return `<circle cx="${x(i)}" cy="${y(p.kv)}" r="3.5" fill="#07110b" stroke="${c}" stroke-width="2"/>
       <text x="${x(i)}" y="${y(p.kv) - 8}" fill="${below ? "#ff453a" : "#f4f6f5"}" font-size="9" font-weight="700" text-anchor="middle">${fmt1(p.kv)}</text>${xLabel}`;
   }).join("");
   const ty = y(threshold);
@@ -447,7 +461,7 @@ function renderConfig() {
         ${members.map((m) => `
           <div class="row">
             <span><strong>${escapeHtml(m.display_name || (m.is_me ? "Tu" : m.role === "owner" ? "Propietari" : "Sense nom"))}${m.is_me ? ' <span class="chip">Tu</span>' : ""}</strong>
-              <span class="meta">${m.role === "owner" ? "Propietari" : "Membre"} · ${m.has_email ? "accés guardat amb correu" : "sense correu"}</span></span>
+              <span class="meta">${m.role === "owner" ? "Propietari" : "Membre"} · ${m.has_email ? "amb correu" : "sense correu"} · des del ${new Date(m.joined_at).toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit", year: "2-digit" })}</span></span>
             ${isOwner && !m.is_me ? `<span class="row-actions"><button class="small danger" type="button" data-action="remove-member" data-farm="${farm.id}" data-user="${m.user_id}">Treure</button></span>` : ""}
           </div>`).join("")}
       </div>
@@ -483,9 +497,14 @@ function renderConfig() {
     <div class="section-title"><span class="label">Compte</span></div>
     <section class="card">
       ${user.email
-        ? `<p><strong>Accés guardat</strong></p><p class="muted small">Pots entrar des d'un altre mòbil amb ${escapeHtml(user.email)}.</p>`
-        : `<p><strong>Guarda l'accés amb el correu</strong></p>
-           <p class="muted small">Si canvies de mòbil o esborres l'app, amb el correu no perdràs els equips. El correu de confirmació arriba de «Supabase Auth», en anglès.</p>
+        ? `<p><strong>Correu guardat</strong></p><p class="muted small">${EMAIL_LOGIN
+            ? `Si canvies de mòbil, instal·la KONI, toca «Ja tinc compte» i entra amb ${escapeHtml(user.email)}.`
+            : `${escapeHtml(user.email)}. Si canvies de mòbil, demana a la família que et torni a convidar o escriu a KONI.`}</p>`
+        : `${user.new_email ? `<div class="notice" style="margin:0 0 12px">Pendent de confirmar: obre l'enllaç que t'hem enviat a <strong>${escapeHtml(user.new_email)}</strong>.</div>` : ""}
+           <p><strong>Guarda el teu correu</strong></p>
+           <p class="muted small">${EMAIL_LOGIN
+             ? "Si canvies de mòbil o esborres l'app, amb el correu no perdràs els equips."
+             : "Ens servirà per contactar-te i, més endavant, per entrar des d'un altre mòbil."} El correu de confirmació arriba de «Supabase Auth», en anglès.</p>
            <label for="emailInput">Correu electrònic</label>
            <div class="inline-form">
              <input id="emailInput" type="email" autocomplete="email" placeholder="nom@exemple.com">
@@ -588,11 +607,90 @@ $("configView").addEventListener("click", async (e) => {
     button.disabled = true;
     const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: appUrl("") });
     button.disabled = false;
-    if (error) return toast(error.status === 429 ? "Massa correus, prova-ho més tard" : "No s'ha pogut enviar");
-    button.closest(".card").insertAdjacentHTML("beforeend",
+    const card = button.closest(".card");
+    card.querySelector(".notice")?.remove();
+    if (error) {
+      card.insertAdjacentHTML("beforeend", `<div class="notice error">${escapeHtml(emailErrorText(error))}</div>`);
+      return;
+    }
+    card.insertAdjacentHTML("beforeend",
       `<div class="notice">T'hem enviat un correu de <strong>Supabase Auth</strong> («Confirm Change of Email»). Obre'l i toca l'enllaç. Mira també el correu brossa.</div>`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Entrar amb el correu: codi de 6 xifres (funciona dins l'app instal·lada, també a l'iPhone)
+// ---------------------------------------------------------------------------
+
+const login = { email: "" };
+
+function showLogin() {
+  setTop({ title: "Entrar", back: true });
+  document.title = "Entrar · KONI";
+  showView("loginView");
+  $("loginEmailStep").hidden = false;
+  $("loginCodeStep").hidden = true;
+  $("loginHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-", SUPPORT_WHATSAPP);
+  $("loginEmail").focus();
+}
+
+function loginError(id, text) {
+  $(id).textContent = text;
+  $(id).hidden = !text;
+}
+
+async function sendLoginCode() {
+  const email = $("loginEmail").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return loginError("loginEmailError", "Escriu un correu vàlid.");
+  loginError("loginEmailError", "");
+  loginError("loginCodeError", "");
+  $("loginSend").disabled = $("loginResend").disabled = true;
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  $("loginSend").disabled = $("loginResend").disabled = false;
+  if (error) {
+    const text = error.code === "otp_disabled" || /signups not allowed/i.test(error.message ?? "")
+      ? "No hi ha cap compte KONI amb aquest correu. Comprova que està ben escrit."
+      : error.status === 429 || /rate limit|seconds/i.test(error.message ?? "")
+        ? "Espera un minut abans de demanar un altre codi."
+        : "No s'ha pogut enviar el codi. Torna-ho a provar.";
+    return loginError($("loginCodeStep").hidden ? "loginEmailError" : "loginCodeError", text);
+  }
+  login.email = email;
+  $("loginEmailShown").textContent = email;
+  $("loginEmailStep").hidden = true;
+  $("loginCodeStep").hidden = false;
+  $("loginCode").value = "";
+  $("loginCode").focus();
+}
+
+async function verifyLoginCode() {
+  const token = $("loginCode").value.replace(/\D/g, "");
+  if (token.length < 6) return loginError("loginCodeError", "Escriu el codi del correu.");
+  loginError("loginCodeError", "");
+  $("loginVerify").disabled = true;
+  const { error } = await supabase.auth.verifyOtp({ email: login.email, token, type: "email" });
+  $("loginVerify").disabled = false;
+  if (error) return loginError("loginCodeError", "Codi incorrecte o caducat. Torna-ho a provar o demana'n un altre.");
+  location.replace(location.pathname); // entra amb el compte recuperat
+}
+
+$("loginStart").addEventListener("click", () => go("entrar"));
+$("loginSend").addEventListener("click", sendLoginCode);
+$("loginEmail").addEventListener("keydown", (e) => e.key === "Enter" && sendLoginCode());
+$("loginResend").addEventListener("click", sendLoginCode);
+$("loginVerify").addEventListener("click", verifyLoginCode);
+$("loginCode").addEventListener("keydown", (e) => e.key === "Enter" && verifyLoginCode());
+$("loginChange").addEventListener("click", showLogin);
+
+function showWelcome() {
+  setTop({});
+  showView(null);
+  $("loginStart").hidden = !EMAIL_LOGIN;
+  $("codeStart").classList.toggle("secondary", EMAIL_LOGIN);
+  $("recoverHint").hidden = EMAIL_LOGIN;
+  $("welcomeHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-", SUPPORT_WHATSAPP);
+  $("welcome").hidden = false;
+}
 
 // ---------------------------------------------------------------------------
 // Novetats
@@ -612,6 +710,8 @@ $("updateButton").addEventListener("click", () => location.reload());
 
 async function route() {
   const hash = location.hash.slice(1);
+  if (hash === "entrar" && EMAIL_LOGIN) return showLogin();
+  if (!state.session || !state.farms.length) return showWelcome();
   if (hash === "config") {
     state.selected = null;
     return showConfig();
@@ -648,8 +748,9 @@ setInterval(() => {
   $("loading").hidden = true;
 
   if (!state.session || !state.farms.length) {
-    setTop({});
-    $("welcome").hidden = false;
+    // ?entrar (des de l'alta quan l'equip ja té propietari) obre directament «Entrar amb el correu»
+    if (new URLSearchParams(location.search).has("entrar")) history.replaceState(null, "", `${location.pathname}#entrar`);
+    await route();
     return;
   }
 
