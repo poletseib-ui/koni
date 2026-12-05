@@ -1,9 +1,11 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "date": "2026-12-05",
   "notes": [
-    "Si canvies de mòbil o esborres l'app, KONI et pot enviar un enllaç per recuperar l'accés a la teva finca.",
-    "Si escaneges la targeta d'un equip que ja té propietari, l'app t'explica com recuperar l'accés.",
-    "Colors més verds i missatges més clars quan el correu ja està en ús."
+    "Nous colors: verd John Deere i el groc del llamp.",
+    "Cada equip mostra tres llamps: com més n'hi ha d'encesos, més tensió té el fil.",
+    "Si fa més de 24 hores que un equip no envia dades, els llamps es tornen taronja.",
+    "La llista d'equips ocupa tota l'amplada de la pantalla.",
+    "La configuració ara s'obre amb l'engranatge de dalt a la dreta."
   ]
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07110b">
+  <meta name="theme-color" content="#367c2b">
   <title>KONI</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
@@ -32,8 +32,8 @@
         <span class="wordmark" id="topEyebrow">KONI</span>
         <strong id="topTitle"></strong>
       </div>
-      <button class="icon-button" id="menuButton" type="button" aria-label="Menú i configuració" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <button class="icon-button" id="menuButton" type="button" aria-label="Configuració" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </header>
 
@@ -121,7 +121,7 @@
       <div id="readingsBlock">
         <section class="hero-metric" id="hero">
           <span class="chip" id="stateChip"><span class="dot"></span><span id="stateText"></span></span>
-          <div class="big"><b id="lastValue">--</b><span>kV</span></div>
+          <div class="big"><b id="lastValue">--</b><span>kV</span><span id="heroBolts" style="margin-left:auto;align-self:center"></span></div>
           <span class="when" id="lastTime"></span>
           <div class="gauge" aria-hidden="true"><div class="fill" id="gaugeFill"></div><div class="mark" id="gaugeMark"></div></div>
           <div class="gauge-scale"><span>0</span><span id="gaugeMarkLabel"></span><span id="gaugeMax"></span></div>

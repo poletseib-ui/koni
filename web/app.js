@@ -10,7 +10,7 @@ import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
 
 const PAGE_SIZE = 10;
 const DEFAULT_THRESHOLD_KV = 3.0;
-const STALE_HOURS = 3;          // sense lectures en aquest temps → avís "sense dades"
+const STALE_HOURS = 24;         // sense lectures en aquest temps → llamps en taronja i avís "sense dades"
 const AUTO_REFRESH_MS = 60_000;
 
 const $ = (id) => document.getElementById(id);
@@ -60,10 +60,29 @@ const deviceLabel = (device) => device.name || device.code;
 /** Estat d'un equip segons l'última lectura. */
 function statusOf(device, reading) {
   if (!reading) return { key: "pending", chip: "warn", text: "Pendent d'instal·lar" };
-  const stale = Date.now() - reading.time.getTime() > STALE_HOURS * 3600_000;
-  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: stale ? "Tensió baixa · sense dades recents" : "Tensió baixa" };
-  if (stale) return { key: "warn", chip: "warn", text: "Sense dades recents" };
+  const stale = isStale(reading);
+  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: stale ? "Tensió baixa · sense dades +24 h" : "Tensió baixa" };
+  if (stale) return { key: "warn", chip: "warn", text: "Sense dades +24 h" };
   return { key: "ok", chip: "ok", text: "Fil OK" };
+}
+
+const isStale = (reading) => Date.now() - reading.time.getTime() > STALE_HOURS * 3600_000;
+
+// Tres llamps: quants n'hi ha d'encesos indica la tensió (escala de 0 a 10 kV);
+// el color indica si les dades són recents (groc) o fa més de 24 h que no n'arriben (taronja).
+function boltCount(kv) {
+  if (kv > 6.6) return 3;
+  if (kv >= 3.3) return 2;
+  if (kv >= 0.5) return 1;
+  return 0; // fil sense tensió
+}
+
+const BOLT = '<path d="M13.5 1 3 13.5h6.5L8 23l11-13.5h-6.5z"/>';
+function bolts(reading) {
+  const on = boltCount(reading.kv);
+  const label = `${on} de 3${isStale(reading) ? ", sense dades des de fa més de 24 hores" : ""}`;
+  return `<span class="bolts ${isStale(reading) ? "stale" : ""}" role="img" aria-label="Tensió: ${label}">${
+    [0, 1, 2].map((i) => `<svg viewBox="0 0 22 24" class="${i < on ? "on" : ""}">${BOLT}</svg>`).join("")}</span>`;
 }
 
 function signalText(rssi) {
@@ -229,7 +248,7 @@ function tile(device) {
   }
   return `<button class="tile ${status.key}" type="button" data-device-id="${device.id}">
       <span><strong>${name}</strong><span class="meta"><span class="mono">${code}</span> · ${status.text}</span></span>
-      <span class="value"><b>${fmt1(summary.kv)}</b><small>kV</small><span class="when">${relative(summary.time)}</span></span>
+      <span class="value"><span class="reading">${bolts(summary)}<span><b>${fmt1(summary.kv)}</b><small>kV</small></span></span><span class="when">${relative(summary.time)}</span></span>
     </button>`;
 }
 
@@ -305,6 +324,7 @@ function renderDevice() {
   $("stateChip").className = `chip ${status.chip}`;
   $("stateText").textContent = status.text;
   $("lastValue").textContent = fmt1(latest.kv);
+  $("heroBolts").innerHTML = bolts(latest);
   const ago = relative(latest.time);
   $("lastTime").textContent = ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`;
 
@@ -359,15 +379,15 @@ function renderChart(threshold) {
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.kv).toFixed(1)}`).join(" ");
   const area = `${line} L${x(points.length - 1).toFixed(1)} ${pad.top + ih} L${x(0).toFixed(1)} ${pad.top + ih} Z`;
   const ticks = [minY, (minY + maxY) / 2, maxY].map((v) => `
-    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="#22392a" stroke-width="1"/>
-    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="#8aa093" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
+    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="#2e5426" stroke-width="1"/>
+    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="#9bb294" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
   const every = points.length > 6 ? 2 : 1;
   const nodes = points.map((p, i) => {
     const below = p.kv < threshold;
     const c = below ? "#ff453a" : "#2bd46b";
     const xLabel = (points.length - 1 - i) % every === 0
-      ? `<text x="${x(i)}" y="${H - 8}" fill="#8aa093" font-size="8.5" text-anchor="middle">${sameDay(p.time, new Date()) ? time(p.time) : p.time.toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit" })}</text>` : "";
-    return `<circle cx="${x(i)}" cy="${y(p.kv)}" r="3.5" fill="#07110b" stroke="${c}" stroke-width="2"/>
+      ? `<text x="${x(i)}" y="${H - 8}" fill="#9bb294" font-size="8.5" text-anchor="middle">${sameDay(p.time, new Date()) ? time(p.time) : p.time.toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit" })}</text>` : "";
+    return `<circle cx="${x(i)}" cy="${y(p.kv)}" r="3.5" fill="#0f1f0c" stroke="${c}" stroke-width="2"/>
       <text x="${x(i)}" y="${y(p.kv) - 8}" fill="${below ? "#ff453a" : "#f4f6f5"}" font-size="9" font-weight="700" text-anchor="middle">${fmt1(p.kv)}</text>${xLabel}`;
   }).join("");
   const ty = y(threshold);
@@ -427,8 +447,8 @@ $("saveThresholdButton").addEventListener("click", async () => {
 // ---------------------------------------------------------------------------
 
 async function showConfig() {
-  setTop({ title: "Menú", back: true });
-  document.title = "Menú · KONI";
+  setTop({ title: "Configuració", back: true });
+  document.title = "Configuració · KONI";
   showView("configView");
   const lists = await Promise.all(state.farms.map((f) => supabase.rpc("farm_members_list", { p_farm_id: f.id })));
   state.farms.forEach((f, i) => (state.members[f.id] = lists[i].data ?? []));

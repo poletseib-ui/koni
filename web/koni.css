@@ -5,14 +5,16 @@
 
 :root {
   color-scheme: dark;
-  --bg: #07110b;
-  --surface: #0e1b13;
-  --surface-2: #15261b;
-  --line: #22392a;
+  --bg: #0f1f0c;
+  --surface: #162d12;
+  --surface-2: #1e3b18;
+  --line: #2e5426;
   --text: #f4f6f5;
-  --muted: #8aa093;
+  --muted: #9bb294;
+  --brand: #367c2b;       /* verd John Deere: color principal */
+  --brand-dark: #2a6221;
   --accent: #f5c518;      /* groc del llamp */
-  --accent-ink: #07110b;
+  --accent-ink: #0f1f0c;
   --ok: #2bd46b;
   --warn: #ff9f0a;
   --danger: #ff453a;
@@ -66,11 +68,12 @@ p { line-height: 1.5; }
   gap: 8px;
   margin: 0 -16px 16px;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: rgba(7, 17, 11, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: var(--brand);
+  border-bottom: 2px solid var(--accent);
 }
+.topbar .icon-button { border-color: rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.18); color: #fff; }
+.topbar .icon-button.ghost { visibility: hidden; }
+.topbar .wordmark { color: var(--accent); }
 
 .topbar .title { text-align: center; min-width: 0; }
 .topbar .title strong {
@@ -264,7 +267,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .farm-head { margin: 8px 0 10px; }
 .farm-head h1 { margin-top: 2px; }
 
-.tiles { display: grid; gap: 8px; }
+/* Equips de punta a punta de la pantalla */
+.tiles { display: grid; gap: 6px; margin: 0 -16px; }
 
 .tile {
   position: relative;
@@ -275,8 +279,10 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   width: 100%;
   margin: 0;
   padding: 16px 16px 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   background: var(--surface);
   color: var(--text);
   font-weight: 400;
@@ -303,7 +309,14 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .tile .value small { margin-left: 2px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .tile .value .when { display: block; margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
 .tile.danger .value b { color: var(--danger); }
-.tile.warn .value b { color: var(--warn); }
+.tile .value .reading { display: inline-flex; align-items: center; gap: 10px; }
+
+/* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
+.bolts { display: inline-flex; gap: 2px; vertical-align: middle; }
+.bolts svg { width: 17px; height: 24px; fill: #46663e; }
+.bolts svg.on { fill: var(--accent); }
+.bolts.stale svg.on { fill: var(--warn); }
+.hero-metric .bolts svg { width: 22px; height: 32px; }
 
 /* --- Vista d'un equip -------------------------------------------------------- */
 .device-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
@@ -338,7 +351,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 }
 .hero-metric .big span { color: var(--muted); font-size: 1.6rem; font-weight: 800; }
 .hero-metric.danger .big b { color: var(--danger); }
-.hero-metric.warn .big b { color: var(--warn); }
 .hero-metric .when { color: var(--muted); font-size: 0.85rem; }
 
 /* Barra de tensió amb la marca de l'avís */
@@ -385,7 +397,14 @@ td.below { color: var(--danger); }
 .row .row-actions { display: flex; flex: none; gap: 6px; }
 
 /* --- Alta ---------------------------------------------------------------------- */
-header.top { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) 0 14px; }
+header.top {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 -16px 16px;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 14px;
+  background: var(--brand);
+  border-bottom: 2px solid var(--accent);
+}
+header.top .icon-button { border-color: rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.18); color: #fff; }
 header.top h1 { font-size: 1.5rem; }
 .brand { color: var(--accent); font-size: 0.8rem; font-weight: 900; font-style: italic; letter-spacing: 0.12em; }
 .progress { display: flex; gap: 4px; margin-bottom: 16px; }
