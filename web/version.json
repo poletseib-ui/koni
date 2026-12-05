@@ -1,11 +1,10 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "date": "2026-12-05",
   "notes": [
-    "Nous colors: verd John Deere i el groc del llamp.",
-    "Cada equip mostra tres llamps: com més n'hi ha d'encesos, més tensió té el fil.",
-    "Si fa més de 24 hores que un equip no envia dades, els llamps es tornen taronja.",
-    "La llista d'equips ocupa tota l'amplada de la pantalla.",
-    "La configuració ara s'obre amb l'engranatge de dalt a la dreta."
+    "Colors invertits: barra de dalt verd fosc i fons verd John Deere.",
+    "El gràfic mostra totes les lectures d'un dia. Amb els botons passes a ahir i als dies anteriors.",
+    "Mapa a cada equip: marca on l'has deixat i el trobaràs fàcilment.",
+    "Botó «Com arribar-hi» per anar-hi amb el navegador del mòbil."
   ]
 }

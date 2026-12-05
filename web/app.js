@@ -8,7 +8,6 @@ import { supabase, getSession, escapeHtml, appUrl, emailErrorText } from "./lib/
 import { registerServiceWorker, watchVersion, fetchVersion, PENDING_CLAIM_KEY } from "./lib/pwa.js";
 import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
 
-const PAGE_SIZE = 10;
 const DEFAULT_THRESHOLD_KV = 3.0;
 const STALE_HOURS = 24;         // sense lectures en aquest temps → llamps en taronja i avís "sense dades"
 const AUTO_REFRESH_MS = 60_000;
@@ -23,7 +22,8 @@ const state = {
   selected: null,
   page: 0,
   total: 0,
-  pageReadings: [],
+  day: 0,             // dia que es mostra al gràfic: 0 = avui, 1 = ahir...
+  dayReadings: [],
   latest: null,
   members: {},       // farmId -> llista de membres
 };
@@ -110,7 +110,7 @@ function whatsappUrl(text, phone = "") {
 async function loadDevices() {
   const [{ data: farms }, { data: devices }] = await Promise.all([
     supabase.from("farms").select("id, name").order("name"),
-    supabase.from("devices").select("id, code, name, farm_id, threshold_kv, claimed_at").order("name"),
+    supabase.from("devices").select("id, code, name, farm_id, threshold_kv, claimed_at, lat, lng, located_at").order("name"),
   ]);
   state.farms = farms ?? [];
   const order = new Map(state.farms.map((f, i) => [f.id, i]));
@@ -143,20 +143,37 @@ async function loadSummaries() {
   });
 }
 
-async function loadPage() {
+// Lectures d'un dia sencer (hora local), des de l'alta.
+const dayStart = (offset) => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - offset);
+  return d;
+};
+
+function dayLabel(offset) {
+  if (offset === 0) return "Avui";
+  if (offset === 1) return "Ahir";
+  return dayStart(offset).toLocaleDateString("ca-ES", { weekday: "short", day: "2-digit", month: "2-digit" });
+}
+
+async function loadDay() {
   const device = state.selected;
-  const from = state.page * PAGE_SIZE;
-  const { data, count, error } = await readingsQuery(device, undefined, { count: "exact" }).range(from, from + PAGE_SIZE - 1);
-  if (error) throw error;
-  state.total = count ?? 0;
-  state.pageReadings = (data ?? []).map(toReading);
-  if (state.page === 0 || !state.latest) {
-    if (state.page === 0) state.latest = state.pageReadings[0] ?? null;
-    else {
-      const { data: last } = await readingsQuery(device).limit(1);
-      state.latest = last?.[0] ? toReading(last[0]) : null;
-    }
-  }
+  const start = dayStart(state.day);
+  const end = dayStart(state.day - 1);
+  const from = new Date(Math.max(start.getTime(), new Date(device.claimed_at).getTime()));
+  const [day, last] = await Promise.all([
+    supabase.from("readings").select("voltage_kv, battery_v, rssi, measured_at")
+      .eq("device_id", device.id)
+      .gte("measured_at", from.toISOString())
+      .lt("measured_at", end.toISOString())
+      .order("measured_at", { ascending: true })
+      .limit(500),
+    readingsQuery(device).limit(1),
+  ]);
+  if (day.error) throw day.error;
+  state.dayReadings = (day.data ?? []).map(toReading);
+  state.latest = last.data?.[0] ? toReading(last.data[0]) : null;
 }
 
 async function load24h(device) {
@@ -265,7 +282,7 @@ async function showDevice(device) {
   const changed = state.selected?.id !== device.id;
   state.selected = device;
   if (changed) {
-    state.page = 0;
+    state.day = 0;
     state.latest = null;
     $("chart").innerHTML = "";
     $("readingsTable").innerHTML = "";
@@ -289,6 +306,7 @@ async function showDevice(device) {
   $("prevDevice").disabled = index <= 0;
   $("nextDevice").disabled = index >= state.devices.length - 1;
 
+  renderLocation();
   await refreshDevice();
 }
 
@@ -298,7 +316,7 @@ async function refreshDevice() {
   $("status").classList.remove("error");
   $("status").textContent = "Actualitzant...";
   try {
-    const [, stats] = await Promise.all([loadPage(), state.page === 0 ? load24h(device) : Promise.resolve(state.stats)]);
+    const [, stats] = await Promise.all([loadDay(), state.day === 0 || !state.stats ? load24h(device) : Promise.resolve(state.stats)]);
     state.stats = stats;
     renderDevice();
     $("status").textContent = `Actualitzat ${time(new Date())}`;
@@ -344,67 +362,229 @@ function renderDevice() {
   $("statBattery").innerHTML = latest.battery !== null ? `${latest.battery.toFixed(2)}<small> V</small>` : "--";
   $("statSignal").textContent = signalText(latest.rssi);
 
-  // Historial
-  const first = state.page * PAGE_SIZE + 1;
-  const last = state.page * PAGE_SIZE + state.pageReadings.length;
-  $("chartTitle").textContent = state.page === 0 ? "Últimes 10 lectures" : "Historial";
-  $("pageLabel").textContent = `${state.total} lectures`;
-  $("pageRange").textContent = state.pageReadings.length ? `${first}–${last}` : "";
-  $("olderButton").disabled = last >= state.total;
-  $("newerButton").disabled = state.page === 0;
+  // Historial per dies: ‹ dia anterior · dia actual · dia següent ›
+  const n = state.dayReadings.length;
+  const canGoBack = dayStart(state.day) > new Date(device.claimed_at);
+  $("chartTitle").textContent = dayLabel(state.day);
+  $("pageLabel").textContent = `${n} ${n === 1 ? "lectura" : "lectures"}`;
+  $("pageRange").textContent = dayStart(state.day).toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  $("olderButton").textContent = `‹ ${dayLabel(state.day + 1)}`;
+  $("olderButton").style.visibility = canGoBack ? "visible" : "hidden";
+  $("newerButton").textContent = `${state.day > 0 ? dayLabel(state.day - 1) : ""} ›`;
+  $("newerButton").style.visibility = state.day > 0 ? "visible" : "hidden";
 
   renderChart(threshold);
-  $("readingsTable").innerHTML = state.pageReadings.map((r, i) => `
-    <tr><td class="muted">${first + i}</td><td>${formatDateTime(r.time)}</td>
-    <td class="kv ${r.kv < threshold ? "below" : ""}">${fmt1(r.kv)}</td></tr>`).join("");
+  $("readingsTable").innerHTML = n
+    ? [...state.dayReadings].reverse().map((r, i) => `
+      <tr><td class="muted">${n - i}</td><td>${time(r.time)}</td>
+      <td class="kv ${r.kv < threshold ? "below" : ""}">${fmt1(r.kv)}</td></tr>`).join("")
+    : `<tr><td colspan="3" class="muted">Cap lectura aquest dia.</td></tr>`;
 }
 
-// Gràfic: de més antiga (esquerra) a més nova (dreta), amb la línia de l'avís.
+// Gràfic d'un dia: eix de 0 a 24 h, totes les lectures del dia i la línia de l'avís.
 function renderChart(threshold) {
-  const points = [...state.pageReadings].reverse();
-  if (!points.length) {
-    $("chart").innerHTML = "";
-    return;
-  }
-  const W = 360, H = 190;
-  const pad = { top: 22, right: 10, bottom: 28, left: 30 };
-  const values = points.map((p) => p.kv).concat(threshold);
-  const maxY = Math.ceil(Math.max(...values) * 1.15 + 0.1);
-  const minY = Math.max(0, Math.floor(Math.min(...values) * 0.8));
+  const points = state.dayReadings;
+  const W = 360, H = 200;
+  const pad = { top: 22, right: 12, bottom: 26, left: 30 };
   const iw = W - pad.left - pad.right;
   const ih = H - pad.top - pad.bottom;
-  const x = (i) => pad.left + (points.length === 1 ? iw / 2 : (i / (points.length - 1)) * iw);
+  const start = dayStart(state.day).getTime();
+  const x = (t) => pad.left + Math.min(1, Math.max(0, (t.getTime() - start) / 86_400_000)) * iw;
+  const values = points.map((p) => p.kv).concat(threshold);
+  const maxY = Math.max(4, Math.ceil(Math.max(...values) * 1.15 + 0.1));
+  const minY = Math.max(0, Math.floor(Math.min(...values) * 0.8));
   const y = (v) => pad.top + ((maxY - v) / (maxY - minY || 1)) * ih;
+  const grid = "rgba(255,255,255,0.16)", label = "#d2e6cb", yellow = "#f5c518", red = "#ff7a6e";
 
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.kv).toFixed(1)}`).join(" ");
-  const area = `${line} L${x(points.length - 1).toFixed(1)} ${pad.top + ih} L${x(0).toFixed(1)} ${pad.top + ih} Z`;
-  const ticks = [minY, (minY + maxY) / 2, maxY].map((v) => `
-    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="#2e5426" stroke-width="1"/>
-    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="#9bb294" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
-  const every = points.length > 6 ? 2 : 1;
-  const nodes = points.map((p, i) => {
-    const below = p.kv < threshold;
-    const c = below ? "#ff453a" : "#2bd46b";
-    const xLabel = (points.length - 1 - i) % every === 0
-      ? `<text x="${x(i)}" y="${H - 8}" fill="#9bb294" font-size="8.5" text-anchor="middle">${sameDay(p.time, new Date()) ? time(p.time) : p.time.toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit" })}</text>` : "";
-    return `<circle cx="${x(i)}" cy="${y(p.kv)}" r="3.5" fill="#0f1f0c" stroke="${c}" stroke-width="2"/>
-      <text x="${x(i)}" y="${y(p.kv) - 8}" fill="${below ? "#ff453a" : "#f4f6f5"}" font-size="9" font-weight="700" text-anchor="middle">${fmt1(p.kv)}</text>${xLabel}`;
+  const yTicks = [minY, (minY + maxY) / 2, maxY].map((v) => `
+    <line x1="${pad.left}" x2="${W - pad.right}" y1="${y(v)}" y2="${y(v)}" stroke="${grid}" stroke-width="1"/>
+    <text x="${pad.left - 6}" y="${y(v) + 3}" fill="${label}" font-size="9" text-anchor="end">${fmt1(v)}</text>`).join("");
+  const xTicks = [0, 6, 12, 18, 24].map((h) => {
+    const px = pad.left + (h / 24) * iw;
+    const anchor = h === 0 ? "start" : h === 24 ? "end" : "middle";
+    return `<line x1="${px}" x2="${px}" y1="${pad.top}" y2="${pad.top + ih}" stroke="${grid}" stroke-width="1" stroke-dasharray="2 3"/>
+      <text x="${px}" y="${H - 8}" fill="${label}" font-size="9" text-anchor="${anchor}">${String(h).padStart(2, "0")}h</text>`;
   }).join("");
   const ty = y(threshold);
+  const thresholdLine = `<line x1="${pad.left}" x2="${W - pad.right}" y1="${ty}" y2="${ty}" stroke="${red}" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="${W - pad.right}" y="${ty - 4}" fill="${red}" font-size="8.5" font-weight="700" text-anchor="end">AVÍS ${fmt1(threshold)}</text>`;
+
+  let series = `<text x="${pad.left + iw / 2}" y="${pad.top + ih / 2}" fill="${label}" font-size="11" text-anchor="middle">Cap lectura aquest dia</text>`;
+  if (points.length) {
+    const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.time).toFixed(1)} ${y(p.kv).toFixed(1)}`).join(" ");
+    const area = `${line} L${x(points.at(-1).time).toFixed(1)} ${pad.top + ih} L${x(points[0].time).toFixed(1)} ${pad.top + ih} Z`;
+    // Amb poques lectures es veu el valor de cadascuna; amb moltes, només la mínima, la màxima i l'última.
+    const kvs = points.map((p) => p.kv);
+    const keep = points.length <= 12
+      ? new Set(points.keys())
+      : new Set([kvs.indexOf(Math.min(...kvs)), kvs.indexOf(Math.max(...kvs)), points.length - 1]);
+    const r = points.length > 48 ? 2 : 3.5;
+    const nodes = points.map((p, i) => {
+      const below = p.kv < threshold;
+      const value = keep.has(i)
+        ? `<text x="${x(p.time)}" y="${y(p.kv) - 8}" fill="${below ? red : "#ffffff"}" font-size="9" font-weight="700" text-anchor="middle">${fmt1(p.kv)}</text>`
+        : "";
+      return `<circle cx="${x(p.time)}" cy="${y(p.kv)}" r="${r}" fill="#2c6a23" stroke="${below ? red : yellow}" stroke-width="2"/>${value}`;
+    }).join("");
+    series = `<path d="${area}" fill="url(#g)"/>
+      <path d="${line}" fill="none" stroke="${yellow}" stroke-width="2.5" stroke-linejoin="round"/>${nodes}`;
+  }
 
   $("chart").innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" font-family="-apple-system, Segoe UI, Roboto, sans-serif">
       <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#2bd46b" stop-opacity="0.35"/><stop offset="1" stop-color="#2bd46b" stop-opacity="0"/>
+        <stop offset="0" stop-color="${yellow}" stop-opacity="0.35"/><stop offset="1" stop-color="${yellow}" stop-opacity="0"/>
       </linearGradient></defs>
-      ${ticks}
-      <path d="${area}" fill="url(#g)"/>
-      <path d="${line}" fill="none" stroke="#2bd46b" stroke-width="2.5" stroke-linejoin="round"/>
-      <line x1="${pad.left}" x2="${W - pad.right}" y1="${ty}" y2="${ty}" stroke="#ff453a" stroke-width="1.5" stroke-dasharray="5 4"/>
-      <text x="${W - pad.right}" y="${ty - 4}" fill="#ff453a" font-size="8.5" font-weight="700" text-anchor="end">AVÍS ${fmt1(threshold)}</text>
-      ${nodes}
+      ${yTicks}${xTicks}${thresholdLine}${series}
     </svg>`;
 }
+
+// ---------------------------------------------------------------------------
+// Ubicació de l'equip: mapa amb el punt i selector amb una creu al mig
+// ---------------------------------------------------------------------------
+
+// Leaflet es carrega només quan cal un mapa (amb hash d'integritat).
+let leafletReady;
+function loadLeaflet() {
+  leafletReady ??= new Promise((resolve, reject) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+    css.crossOrigin = "";
+    document.head.append(css);
+    const js = document.createElement("script");
+    js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+    js.crossOrigin = "";
+    js.onload = () => resolve(window.L);
+    js.onerror = () => { leafletReady = null; reject(new Error("leaflet")); };
+    document.head.append(js);
+  });
+  return leafletReady;
+}
+
+// Capes: ortofoto de l'ICGC (Catalunya) i mapa d'OpenStreetMap.
+function baseLayers(L) {
+  return {
+    "Satèl·lit": L.tileLayer("https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/orto/MON3857NW/{z}/{x}/{y}.png", {
+      maxZoom: 20, maxNativeZoom: 19, attribution: "© Institut Cartogràfic i Geològic de Catalunya",
+    }),
+    "Mapa": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 20, maxNativeZoom: 19, attribution: "© OpenStreetMap",
+    }),
+  };
+}
+
+const PIN_HTML = `<svg viewBox="0 0 34 44" width="34" height="44"><path d="M17 1C8.2 1 1 8 1 16.6 1 28 17 43 17 43s16-15 16-26.4C33 8 25.8 1 17 1z" fill="#f5c518" stroke="#0f1f0c" stroke-width="2"/><path d="M19 7l-8 11h5l-2 9 8-11h-5z" fill="#0f1f0c"/></svg>`;
+const DEFAULT_VIEW = { center: [41.75, 1.8], zoom: 8 }; // Catalunya, si no hi ha cap altra referència
+
+const maps = { device: null, deviceMarker: null, picker: null, me: null };
+
+async function renderLocation() {
+  const device = state.selected;
+  const has = device.lat !== null && device.lat !== undefined;
+  $("locEmpty").hidden = has;
+  $("deviceMap").hidden = !has;
+  $("locCoords").hidden = !has;
+  $("locDirections").hidden = !has;
+  $("locSetButton").textContent = has ? "Canviar la ubicació" : "Marcar la ubicació";
+  $("locWhen").textContent = has && device.located_at
+    ? `Marcada el ${new Date(device.located_at).toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit", year: "numeric" })}` : "";
+  if (!has) return;
+  $("locCoords").textContent = `${device.lat.toFixed(6)}, ${device.lng.toFixed(6)}`;
+  $("locDirections").href = `https://www.google.com/maps/dir/?api=1&destination=${device.lat},${device.lng}`;
+  try {
+    const L = await loadLeaflet();
+    if (state.selected !== device) return;
+    if (!maps.device) {
+      maps.device = L.map("deviceMap", { zoomControl: true });
+      const layers = baseLayers(L);
+      layers["Satèl·lit"].addTo(maps.device);
+      L.control.layers(layers, null, { position: "topright" }).addTo(maps.device);
+      maps.deviceMarker = L.marker([device.lat, device.lng], {
+        icon: L.divIcon({ className: "koni-pin", html: PIN_HTML, iconSize: [34, 44], iconAnchor: [17, 43] }),
+      }).addTo(maps.device);
+    }
+    maps.device.invalidateSize();
+    maps.device.setView([device.lat, device.lng], 17);
+    maps.deviceMarker.setLatLng([device.lat, device.lng]);
+  } catch {
+    $("locCoords").textContent += " · no s'ha pogut carregar el mapa";
+  }
+}
+
+function startingView(device) {
+  if (device.lat !== null && device.lat !== undefined) return { center: [device.lat, device.lng], zoom: 17 };
+  const near = state.devices.find((d) => d.farm_id === device.farm_id && d.lat !== null && d.lat !== undefined);
+  return near ? { center: [near.lat, near.lng], zoom: 15 } : DEFAULT_VIEW;
+}
+
+async function openPicker() {
+  const device = state.selected;
+  let L;
+  try {
+    L = await loadLeaflet();
+  } catch {
+    return toast("No s'ha pogut carregar el mapa. Comprova la connexió.");
+  }
+  $("locPickerTitle").textContent = `On és ${deviceLabel(device)}?`;
+  $("locPicker").hidden = false;
+  document.body.style.overflow = "hidden";
+  const view = startingView(device);
+  if (!maps.picker) {
+    maps.picker = L.map("pickerMap", { zoomControl: true });
+    const layers = baseLayers(L);
+    layers["Satèl·lit"].addTo(maps.picker);
+    L.control.layers(layers, null, { position: "topright" }).addTo(maps.picker);
+  }
+  maps.picker.invalidateSize();
+  maps.picker.setView(view.center, view.zoom);
+  locateMe();
+}
+
+function locateMe() {
+  if (!("geolocation" in navigator)) {
+    $("locAccuracy").textContent = "Aquest mòbil no dona la ubicació. Mou el mapa fins al punt.";
+    return;
+  }
+  $("locAccuracy").textContent = "Buscant la teva ubicació...";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    if ($("locPicker").hidden) return;
+    const here = [pos.coords.latitude, pos.coords.longitude];
+    maps.picker.setView(here, 18);
+    const L = window.L;
+    if (maps.me) maps.me.setLatLng(here).setRadius(pos.coords.accuracy);
+    else maps.me = L.circle(here, { radius: pos.coords.accuracy, color: "#3d8bff", weight: 2, fillOpacity: 0.15 }).addTo(maps.picker);
+    $("locAccuracy").textContent = `Ets aquí (precisió ±${Math.round(pos.coords.accuracy)} m).`;
+  }, (err) => {
+    $("locAccuracy").textContent = err.code === err.PERMISSION_DENIED
+      ? "No has donat permís d'ubicació. Mou el mapa fins al punt, o activa-la als ajustos del mòbil."
+      : "No s'ha pogut obtenir la ubicació. Mou el mapa fins al punt.";
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+function closePicker() {
+  $("locPicker").hidden = true;
+  document.body.style.overflow = "";
+}
+
+$("locSetButton").addEventListener("click", openPicker);
+$("locCancel").addEventListener("click", closePicker);
+$("locMe").addEventListener("click", locateMe);
+$("locSave").addEventListener("click", async () => {
+  const device = state.selected;
+  const { lat, lng } = maps.picker.getCenter();
+  const values = { lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)), located_at: new Date().toISOString() };
+  $("locSave").disabled = true;
+  const { error } = await supabase.from("devices").update(values).eq("id", device.id);
+  $("locSave").disabled = false;
+  if (error) return toast("No s'ha pogut guardar la ubicació");
+  Object.assign(device, values);
+  closePicker();
+  await renderLocation();
+  toast("Ubicació guardada");
+});
 
 $("prevDevice").addEventListener("click", () => moveDevice(-1));
 $("nextDevice").addEventListener("click", () => moveDevice(1));
@@ -414,8 +594,8 @@ function moveDevice(step) {
   if (next) go(next.id, { replace: true });
 }
 
-$("olderButton").addEventListener("click", () => { state.page += 1; refreshDevice(); });
-$("newerButton").addEventListener("click", () => { state.page = Math.max(0, state.page - 1); refreshDevice(); });
+$("olderButton").addEventListener("click", () => { state.day += 1; refreshDevice(); });
+$("newerButton").addEventListener("click", () => { state.day = Math.max(0, state.day - 1); refreshDevice(); });
 
 // Ajustos de l'equip
 $("saveSiteNameButton").addEventListener("click", async () => {
@@ -748,7 +928,7 @@ window.addEventListener("popstate", route);
 
 setInterval(() => {
   if (document.visibilityState !== "visible" || !state.devices.length) return;
-  if (state.selected && state.page === 0) refreshDevice();
+  if (state.selected && state.day === 0) refreshDevice();
   else if (!location.hash) loadSummaries().then(() => !location.hash && renderMenu());
 }, AUTO_REFRESH_MS);
 

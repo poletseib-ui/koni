@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#367c2b">
+  <meta name="theme-color" content="#0f1f0c">
   <title>KONI</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
@@ -137,25 +137,37 @@
         </div>
 
         <div class="section-title">
-          <span class="label" id="chartTitle">Últimes 10 lectures</span>
+          <span class="label" id="chartTitle">Avui</span>
           <span class="label" id="pageLabel"></span>
         </div>
         <section class="card">
           <div class="chart" id="chart" role="img" aria-label="Gràfic de les lectures de tensió del fil"></div>
           <div class="pager">
-            <button class="small secondary" id="olderButton" type="button">&lsaquo; Anteriors</button>
+            <button class="small secondary" id="olderButton" type="button">&lsaquo; Ahir</button>
             <span id="pageRange"></span>
-            <button class="small secondary" id="newerButton" type="button">Següents &rsaquo;</button>
+            <button class="small secondary" id="newerButton" type="button" style="visibility:hidden">&rsaquo;</button>
           </div>
         </section>
 
         <section class="card">
           <table>
-            <thead><tr><th>#</th><th>Data i hora</th><th class="kv">kV</th></tr></thead>
+            <thead><tr><th>#</th><th>Hora</th><th class="kv">kV</th></tr></thead>
             <tbody id="readingsTable"></tbody>
           </table>
         </section>
       </div>
+
+      <!-- Ubicació de l'equip -->
+      <div class="section-title"><span class="label">Ubicació</span><span class="label" id="locWhen"></span></div>
+      <section class="card">
+        <div class="map" id="deviceMap" hidden></div>
+        <p class="muted" id="locEmpty">Encara no has marcat on és aquest equip. Marca-ho quan hi siguis i el trobaràs fàcilment.</p>
+        <p class="muted small mono" id="locCoords" hidden></p>
+        <div class="button-row" style="margin-top:12px">
+          <button class="small" id="locSetButton" type="button">Marcar nova ubicació</button>
+          <a class="button small secondary" id="locDirections" href="#" target="_blank" rel="noopener" hidden>Com arribar-hi</a>
+        </div>
+      </section>
 
       <div class="section-title"><span class="label">Ajustos de l'equip</span></div>
       <section class="card">
@@ -182,6 +194,32 @@
         <h2 id="newsTitle">Novetats</h2>
         <ul id="newsList"></ul>
         <button id="newsClose" type="button">D'acord</button>
+      </div>
+    </div>
+
+    <!-- Marcar la ubicació: mapa a pantalla completa amb una creu al mig -->
+    <div class="picker" id="locPicker" hidden>
+      <div class="picker-bar">
+        <button class="icon-button" id="locCancel" type="button" aria-label="Cancel·lar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div><span class="wordmark">KONI</span><strong id="locPickerTitle">On és l'equip?</strong></div>
+      </div>
+      <div class="picker-map-wrap">
+        <div class="picker-map" id="pickerMap"></div>
+        <svg class="crosshair" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 4v20M32 40v20M4 32h20M40 32h20" stroke="#0f1f0c" stroke-width="7" stroke-linecap="square"/>
+          <path d="M32 4v20M32 40v20M4 32h20M40 32h20" stroke="#f5c518" stroke-width="3.5" stroke-linecap="square"/>
+          <circle cx="32" cy="32" r="4" fill="#f5c518" stroke="#0f1f0c" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="picker-foot">
+        <p class="small" id="locAccuracy">Buscant la teva ubicació...</p>
+        <p class="muted small">Mou el mapa fins que la creu quedi just on és l'equip.</p>
+        <div class="button-row">
+          <button class="secondary" id="locMe" type="button">La meva ubicació</button>
+          <button id="locSave" type="button">Guardar aquí</button>
+        </div>
       </div>
     </div>
 

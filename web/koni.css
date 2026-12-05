@@ -5,19 +5,19 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0f1f0c;
-  --surface: #162d12;
-  --surface-2: #1e3b18;
-  --line: #2e5426;
-  --text: #f4f6f5;
-  --muted: #9bb294;
-  --brand: #367c2b;       /* verd John Deere: color principal */
-  --brand-dark: #2a6221;
+  --bg: #367c2b;          /* verd John Deere: fons */
+  --surface: #2c6a23;     /* targetes, una mica més fosques que el fons */
+  --surface-2: #245a1d;   /* camps i botons secundaris */
+  --line: #1f5019;
+  --text: #ffffff;
+  --muted: #d2e6cb;
+  --brand: #0f1f0c;       /* verd fosc: barra de dalt */
   --accent: #f5c518;      /* groc del llamp */
   --accent-ink: #0f1f0c;
-  --ok: #2bd46b;
-  --warn: #ff9f0a;
-  --danger: #ff453a;
+  --ok: #c4ffab;          /* clars perquè es llegeixin sobre el verd */
+  --warn: #ff7f11;
+  --danger: #ff7a6e;
+  --shade: rgba(0, 0, 0, 0.24);
   --radius: 4px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--text);
@@ -71,7 +71,7 @@ p { line-height: 1.5; }
   background: var(--brand);
   border-bottom: 2px solid var(--accent);
 }
-.topbar .icon-button { border-color: rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.18); color: #fff; }
+.topbar .icon-button { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #fff; }
 .topbar .icon-button.ghost { visibility: hidden; }
 .topbar .wordmark { color: var(--accent); }
 
@@ -227,7 +227,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   font-size: 0.9rem;
   line-height: 1.45;
 }
-.notice.error { border-left-color: var(--danger); color: #ffb3ad; }
+.notice.error { border-left-color: var(--danger); color: #ffd0cb; }
 .notice.ok { border-left-color: var(--ok); }
 
 .status-line { min-height: 20px; margin: 4px 0 10px; color: var(--muted); font-size: 0.8rem; }
@@ -246,9 +246,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.chip.ok { background: rgba(43, 212, 107, 0.14); color: var(--ok); }
-.chip.warn { background: rgba(255, 159, 10, 0.14); color: var(--warn); }
-.chip.danger { background: rgba(255, 69, 58, 0.16); color: var(--danger); }
+.chip.ok { background: var(--shade); color: var(--ok); }
+.chip.warn { background: var(--shade); color: var(--warn); }
+.chip.danger { background: var(--shade); color: var(--danger); }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .chip.ref { border: 1px solid var(--line); background: transparent; color: var(--text); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.06em; }
 
@@ -290,18 +290,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   text-align: left;
   text-transform: none;
 }
-.tile::before {
-  content: "";
-  position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 4px;
-  background: var(--muted);
-}
-.tile.ok::before { background: var(--ok); }
-.tile.warn::before { background: var(--warn); }
-.tile.danger::before { background: var(--danger); }
 .tile.pending { border-style: dashed; }
-.tile.pending::before { background: var(--accent); }
 .tile strong { display: block; font-size: 1.1rem; font-weight: 800; }
 .tile .meta { display: block; margin-top: 4px; color: var(--muted); font-size: 0.78rem; }
 .tile .value { text-align: right; }
@@ -313,7 +302,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 /* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
 .bolts { display: inline-flex; gap: 2px; vertical-align: middle; }
-.bolts svg { width: 17px; height: 24px; fill: #46663e; }
+.bolts svg { width: 17px; height: 24px; fill: rgba(0, 0, 0, 0.3); }
 .bolts svg.on { fill: var(--accent); }
 .bolts.stale svg.on { fill: var(--warn); }
 .hero-metric .bolts svg { width: 22px; height: 32px; }
@@ -330,12 +319,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
-    linear-gradient(180deg, rgba(43, 212, 107, 0.10), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 70%),
     var(--surface);
   overflow: hidden;
 }
-.hero-metric.danger { background: linear-gradient(180deg, rgba(255, 69, 58, 0.18), transparent 70%), var(--surface); border-color: rgba(255, 69, 58, 0.5); }
-.hero-metric.warn { background: linear-gradient(180deg, rgba(255, 159, 10, 0.14), transparent 70%), var(--surface); }
+.hero-metric.danger { background: linear-gradient(180deg, rgba(120, 10, 0, 0.35), transparent 70%), var(--surface); border-color: var(--danger); }
+.hero-metric.warn { background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 70%), var(--surface); }
 .hero-metric .big {
   display: flex;
   align-items: baseline;
@@ -354,8 +343,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .hero-metric .when { color: var(--muted); font-size: 0.85rem; }
 
 /* Barra de tensió amb la marca de l'avís */
-.gauge { position: relative; height: 8px; margin: 16px 0 6px; border-radius: 1px; background: var(--surface-2); }
-.gauge .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ok); }
+.gauge { position: relative; height: 8px; margin: 16px 0 6px; border-radius: 1px; background: var(--shade); }
+.gauge .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); }
 .hero-metric.danger .gauge .fill { background: var(--danger); }
 .hero-metric.warn .gauge .fill { background: var(--warn); }
 .gauge .mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); }
@@ -404,7 +393,7 @@ header.top {
   background: var(--brand);
   border-bottom: 2px solid var(--accent);
 }
-header.top .icon-button { border-color: rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.18); color: #fff; }
+header.top .icon-button { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #fff; }
 header.top h1 { font-size: 1.5rem; }
 .brand { color: var(--accent); font-size: 0.8rem; font-weight: 900; font-style: italic; letter-spacing: 0.12em; }
 .progress { display: flex; gap: 4px; margin-bottom: 16px; }
@@ -435,8 +424,8 @@ header.top h1 { font-size: 1.5rem; }
   height: 72px;
   margin: 4px auto 14px;
   border-radius: 50%;
-  background: rgba(43, 212, 107, 0.15);
-  color: var(--ok);
+  background: var(--shade);
+  color: var(--accent);
 }
 .done-mark svg { width: 36px; height: 36px; }
 .center { text-align: center; }
@@ -494,3 +483,45 @@ header.top h1 { font-size: 1.5rem; }
 @media (min-width: 760px) {
   .stats { grid-template-columns: repeat(6, 1fr); }
 }
+
+/* --- Mapa de l'equip i selector d'ubicació ---------------------------------------- */
+.map { height: 230px; border-radius: var(--radius); background: var(--surface-2); overflow: hidden; }
+.leaflet-container { font: inherit; }
+.leaflet-container a { color: #0f1f0c; }
+.leaflet-control-layers label { color: #0f1f0c; font-size: 0.85rem; }
+.koni-pin { background: none; border: 0; }
+
+.picker {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--brand);
+}
+.picker-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  border-bottom: 2px solid var(--accent);
+}
+.picker-bar strong { display: block; color: #fff; }
+.picker-bar .icon-button { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #fff; }
+.picker-map-wrap { position: relative; flex: 1; }
+.picker-map { position: absolute; inset: 0; }
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1000;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  pointer-events: none;
+}
+.picker-foot { padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px); background: var(--brand); }
+.picker-foot p { margin-bottom: 4px; color: #fff; }
+.picker-foot p.muted { color: var(--muted); }
+.picker-foot .button-row { margin-top: 10px; }
+.picker-foot button { margin-top: 0; }
