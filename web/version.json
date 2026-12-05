@@ -1,9 +1,7 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "date": "2026-12-05",
   "notes": [
-    "El mínim, el màxim i el nombre de lectures ara són del dia que mires al gràfic: si vas a ahir, veuràs els d'ahir.",
-    "La cobertura de l'última lectura surt al costat de l'hora, a dalt de tot.",
-    "Hem tret la bateria i l'avís del resum per fer-lo més clar (l'avís continua a la barra i a Ajustos)."
+    "Corregit: en baixar fins al final, el mapa de l'equip ja no queda per sobre de la barra de dalt."
   ]
 }

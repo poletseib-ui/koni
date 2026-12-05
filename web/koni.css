@@ -485,7 +485,7 @@ header.top h1 { font-size: 1.5rem; }
 }
 
 /* --- Mapa de l'equip i selector d'ubicació ---------------------------------------- */
-.map { height: 230px; border-radius: var(--radius); background: var(--surface-2); overflow: hidden; }
+.map { height: 230px; border-radius: var(--radius); background: var(--surface-2); overflow: hidden; isolation: isolate; }
 .leaflet-container { font: inherit; }
 .leaflet-container a { color: #0f1f0c; }
 .leaflet-control-layers label { color: #0f1f0c; font-size: 0.85rem; }
