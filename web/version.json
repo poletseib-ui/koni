@@ -1,9 +1,9 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "date": "2026-12-05",
   "notes": [
-    "A cada equip, sota el nom, l'avís i la ubicació, veuràs qui els ha canviat per última vegada i quan.",
-    "Si algú de la família fa un canvi mentre tens l'app oberta, el veuràs sense haver de tancar-la.",
-    "Posa el teu nom a Configuració perquè la família sàpiga qui fa els canvis."
+    "El mínim, el màxim i el nombre de lectures ara són del dia que mires al gràfic: si vas a ahir, veuràs els d'ahir.",
+    "La cobertura de l'última lectura surt al costat de l'hora, a dalt de tot.",
+    "Hem tret la bateria i l'avís del resum per fer-lo més clar (l'avís continua a la barra i a Ajustos)."
   ]
 }

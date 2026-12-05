@@ -181,18 +181,6 @@ async function loadDay() {
   state.latest = last.data?.[0] ? toReading(last.data[0]) : null;
 }
 
-async function load24h(device) {
-  const since = new Date(Math.max(Date.now() - 24 * 3600_000, new Date(device.claimed_at).getTime())).toISOString();
-  const { data } = await supabase
-    .from("readings")
-    .select("voltage_kv")
-    .eq("device_id", device.id)
-    .gte("measured_at", since)
-    .limit(500);
-  const values = (data ?? []).map((r) => Number(r.voltage_kv));
-  return values.length ? { min: Math.min(...values), max: Math.max(...values), count: values.length } : null;
-}
-
 // ---------------------------------------------------------------------------
 // Barra superior i vistes
 // ---------------------------------------------------------------------------
@@ -387,8 +375,7 @@ async function refreshDevice() {
   $("status").classList.remove("error");
   $("status").textContent = "Actualitzant...";
   try {
-    const [, stats] = await Promise.all([loadDay(), state.day === 0 || !state.stats ? load24h(device) : Promise.resolve(state.stats)]);
-    state.stats = stats;
+    await loadDay();
     renderDevice();
     $("status").textContent = `Actualitzat ${time(new Date())}`;
   } catch {
@@ -415,7 +402,9 @@ function renderDevice() {
   $("lastValue").textContent = fmt1(latest.kv);
   $("heroBolts").innerHTML = bolts(latest);
   const ago = relative(latest.time);
-  $("lastTime").textContent = ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`;
+  const signal = signalText(latest.rssi);
+  $("lastTime").textContent = [ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`,
+    signal === "--" ? "" : `cobertura ${signal.toLowerCase()}`].filter(Boolean).join(" · ");
 
   // Barra amb la marca de l'avís
   const scaleMax = Math.max(8, Math.ceil(Math.max(latest.kv, threshold) * 1.25));
@@ -425,19 +414,15 @@ function renderDevice() {
   $("gaugeMax").textContent = `${scaleMax} kV`;
 
   // Dades
-  const s = state.stats;
-  $("statThreshold").innerHTML = `${fmt1(threshold)}<small> kV</small>`;
-  $("statMin").innerHTML = s ? `${fmt1(s.min)}<small> kV</small>` : "--";
-  $("statMax").innerHTML = s ? `${fmt1(s.max)}<small> kV</small>` : "--";
-  $("statCount").textContent = s ? s.count : "0";
-  $("statBattery").innerHTML = latest.battery !== null ? `${latest.battery.toFixed(2)}<small> V</small>` : "--";
-  $("statSignal").textContent = signalText(latest.rssi);
+  const values = state.dayReadings.map((r) => r.kv);
+  $("statMin").innerHTML = values.length ? `${fmt1(Math.min(...values))}<small> kV</small>` : "--";
+  $("statMax").innerHTML = values.length ? `${fmt1(Math.max(...values))}<small> kV</small>` : "--";
+  $("statCount").textContent = values.length;
 
   // Historial per dies: ‹ dia anterior · dia actual · dia següent ›
   const n = state.dayReadings.length;
   const canGoBack = dayStart(state.day) > new Date(device.claimed_at);
   $("chartTitle").textContent = dayLabel(state.day);
-  $("pageLabel").textContent = `${n} ${n === 1 ? "lectura" : "lectures"}`;
   $("pageRange").textContent = dayStart(state.day).toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
   $("olderButton").textContent = `‹ ${dayLabel(state.day + 1)}`;
   $("olderButton").style.visibility = canGoBack ? "visible" : "hidden";

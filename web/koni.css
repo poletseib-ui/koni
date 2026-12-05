@@ -360,7 +360,8 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   background: var(--line);
   overflow: hidden;
 }
-.stat { padding: 12px; background: var(--surface); }
+.stat { min-width: 0; padding: 12px; background: var(--surface); }
+.stat .label { white-space: nowrap; }
 .stat b { display: block; margin-top: 4px; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .stat b small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
 
@@ -481,7 +482,6 @@ header.top h1 { font-size: 1.5rem; }
 }
 
 @media (min-width: 760px) {
-  .stats { grid-template-columns: repeat(6, 1fr); }
 }
 
 /* --- Mapa de l'equip i selector d'ubicació ---------------------------------------- */
