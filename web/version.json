@@ -1,10 +1,9 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "date": "2026-12-05",
   "notes": [
-    "Colors invertits: barra de dalt verd fosc i fons verd John Deere.",
-    "El gràfic mostra totes les lectures d'un dia. Amb els botons passes a ahir i als dies anteriors.",
-    "Mapa a cada equip: marca on l'has deixat i el trobaràs fàcilment.",
-    "Botó «Com arribar-hi» per anar-hi amb el navegador del mòbil."
+    "A cada equip, sota el nom, l'avís i la ubicació, veuràs qui els ha canviat per última vegada i quan.",
+    "Si algú de la família fa un canvi mentre tens l'app oberta, el veuràs sense haver de tancar-la.",
+    "Posa el teu nom a Configuració perquè la família sàpiga qui fa els canvis."
   ]
 }

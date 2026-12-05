@@ -14,6 +14,9 @@ const AUTO_REFRESH_MS = 60_000;
 
 const $ = (id) => document.getElementById(id);
 
+const DEVICE_COLUMNS = "id, code, name, farm_id, threshold_kv, claimed_at, lat, lng, located_at, "
+  + "name_updated_by, name_updated_at, threshold_updated_by, threshold_updated_at, location_updated_by";
+
 const state = {
   session: null,
   farms: [],
@@ -110,7 +113,7 @@ function whatsappUrl(text, phone = "") {
 async function loadDevices() {
   const [{ data: farms }, { data: devices }] = await Promise.all([
     supabase.from("farms").select("id, name").order("name"),
-    supabase.from("devices").select("id, code, name, farm_id, threshold_kv, claimed_at, lat, lng, located_at").order("name"),
+    supabase.from("devices").select(DEVICE_COLUMNS).order("name"),
   ]);
   state.farms = farms ?? [];
   const order = new Map(state.farms.map((f, i) => [f.id, i]));
@@ -162,7 +165,7 @@ async function loadDay() {
   const start = dayStart(state.day);
   const end = dayStart(state.day - 1);
   const from = new Date(Math.max(start.getTime(), new Date(device.claimed_at).getTime()));
-  const [day, last] = await Promise.all([
+  const [day, last, fresh] = await Promise.all([
     supabase.from("readings").select("voltage_kv, battery_v, rssi, measured_at")
       .eq("device_id", device.id)
       .gte("measured_at", from.toISOString())
@@ -170,8 +173,10 @@ async function loadDay() {
       .order("measured_at", { ascending: true })
       .limit(500),
     readingsQuery(device).limit(1),
+    supabase.from("devices").select(DEVICE_COLUMNS).eq("id", device.id).maybeSingle(),
   ]);
   if (day.error) throw day.error;
+  if (fresh.data) applyDeviceUpdate(device, fresh.data);
   state.dayReadings = (day.data ?? []).map(toReading);
   state.latest = last.data?.[0] ? toReading(last.data[0]) : null;
 }
@@ -307,7 +312,73 @@ async function showDevice(device) {
   $("nextDevice").disabled = index >= state.devices.length - 1;
 
   renderLocation();
+  renderChanges();
+  loadMembers(device.farm_id, true).then(() => state.selected === device && renderChanges());
   await refreshDevice();
+}
+
+// ---------------------------------------------------------------------------
+// Qui i quan ha canviat cada ajust (nom, avís, ubicació)
+// ---------------------------------------------------------------------------
+
+async function loadMembers(farmId, force = false) {
+  if (state.members[farmId] && !force) return state.members[farmId];
+  const { data } = await supabase.rpc("farm_members_list", { p_farm_id: farmId });
+  state.members[farmId] = data ?? [];
+  return state.members[farmId];
+}
+
+function whoName(userId, farmId) {
+  if (!userId) return "KONI";
+  const members = state.members[farmId];
+  if (!members) return "";
+  const m = members.find((x) => x.user_id === userId);
+  if (!m) return "un antic membre";
+  if (m.is_me) return "tu";
+  return m.display_name || (m.role === "owner" ? "el propietari" : "un membre de la família");
+}
+
+function changedText(verb, userId, at, farmId) {
+  if (!at) return "";
+  const who = whoName(userId, farmId);
+  return `${verb}${who ? ` per ${who}` : ""} · ${formatDateTime(new Date(at))}`;
+}
+
+function renderChanges() {
+  const d = state.selected;
+  if (!d) return;
+  $("nameChanged").textContent = changedText("Canviat", d.name_updated_by, d.name_updated_at, d.farm_id);
+  $("thresholdChanged").textContent = changedText("Canviat", d.threshold_updated_by, d.threshold_updated_at, d.farm_id);
+  $("locChanged").textContent = d.lat !== null && d.lat !== undefined
+    ? changedText("Marcada", d.location_updated_by, d.located_at, d.farm_id) : "";
+  const me = state.members[d.farm_id]?.find((m) => m.is_me);
+  $("nameHint").hidden = !me || !!me.display_name || (state.members[d.farm_id]?.length ?? 0) < 2;
+}
+
+// Canvis fets per algú altre de la família mentre l'app és oberta
+function applyDeviceUpdate(device, fresh) {
+  const moved = fresh.lat !== device.lat || fresh.lng !== device.lng;
+  const renamed = fresh.name !== device.name;
+  const newThreshold = Number(fresh.threshold_kv) !== Number(device.threshold_kv);
+  Object.assign(device, fresh);
+  if (state.selected !== device) return;
+  if (renamed) {
+    $("deviceName").textContent = deviceLabel(device);
+    if (document.activeElement !== $("siteNameInput")) $("siteNameInput").value = device.name ?? "";
+  }
+  if (newThreshold && document.activeElement !== $("thresholdInput")) $("thresholdInput").value = fmt1(thresholdOf(device));
+  if (moved) renderLocation();
+  renderChanges();
+}
+
+// Després d'un canvi fet des d'aquest mòbil
+function markChanged(device, field) {
+  const now = new Date().toISOString();
+  const uid = state.session.user.id;
+  if (field === "name") Object.assign(device, { name_updated_by: uid, name_updated_at: now });
+  if (field === "threshold") Object.assign(device, { threshold_updated_by: uid, threshold_updated_at: now });
+  if (field === "location") Object.assign(device, { location_updated_by: uid, located_at: now });
+  renderChanges();
 }
 
 async function refreshDevice() {
@@ -489,8 +560,7 @@ async function renderLocation() {
   $("locCoords").hidden = !has;
   $("locDirections").hidden = !has;
   $("locSetButton").textContent = has ? "Canviar la ubicació" : "Marcar la ubicació";
-  $("locWhen").textContent = has && device.located_at
-    ? `Marcada el ${new Date(device.located_at).toLocaleDateString("ca-ES", { day: "2-digit", month: "2-digit", year: "numeric" })}` : "";
+  $("locWhen").textContent = "";
   if (!has) return;
   $("locCoords").textContent = `${device.lat.toFixed(6)}, ${device.lng.toFixed(6)}`;
   $("locDirections").href = `https://www.google.com/maps/dir/?api=1&destination=${device.lat},${device.lng}`;
@@ -581,6 +651,7 @@ $("locSave").addEventListener("click", async () => {
   $("locSave").disabled = false;
   if (error) return toast("No s'ha pogut guardar la ubicació");
   Object.assign(device, values);
+  markChanged(device, "location");
   closePicker();
   await renderLocation();
   toast("Ubicació guardada");
@@ -605,6 +676,7 @@ $("saveSiteNameButton").addEventListener("click", async () => {
   const { error } = await supabase.from("devices").update({ name }).eq("id", device.id);
   if (error) return toast("No s'ha pogut guardar el nom");
   device.name = name;
+  markChanged(device, "name");
   $("deviceName").textContent = name;
   toast("Nom guardat");
 });
@@ -617,6 +689,7 @@ $("saveThresholdButton").addEventListener("click", async () => {
   const { error } = await supabase.from("devices").update({ threshold_kv: rounded }).eq("id", device.id);
   if (error) return toast("No s'ha pogut guardar l'avís");
   device.threshold_kv = rounded;
+  markChanged(device, "threshold");
   $("thresholdInput").value = fmt1(rounded);
   renderDevice();
   toast(`Avís a ${fmt1(rounded)} kV`);

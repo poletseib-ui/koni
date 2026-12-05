@@ -525,3 +525,7 @@ header.top h1 { font-size: 1.5rem; }
 .picker-foot p.muted { color: var(--muted); }
 .picker-foot .button-row { margin-top: 10px; }
 .picker-foot button { margin-top: 0; }
+
+/* Qui i quan ha canviat cada ajust */
+.changed { min-height: 1em; margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; }
+.changed:empty { display: none; }
