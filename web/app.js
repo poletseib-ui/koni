@@ -212,6 +212,12 @@ function go(hash, { replace = false } = {}) {
 // Llista d'equips
 // ---------------------------------------------------------------------------
 
+// Silueta d'una granja (paller amb teulada de graner, porta amb creu i sitja) per a la capçalera de cada finca.
+const FARM_ICON = `<svg viewBox="0 0 32 32" fill="currentColor" fill-rule="evenodd">`
+  + `<path d="M2 29V16l3-7 7-5 7 5 3 7v13zM10 10h4v3.5h-4zM7 19h10v10H7z"/>`
+  + `<path d="M7.5 19.5l9 9M16.5 19.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8"/>`
+  + `<path d="M24 29V12a3.5 3.5 0 0 1 7 0v17zM24 17h7v1.2h-7zM24 23h7v1.2h-7z"/></svg>`;
+
 function renderMenu() {
   setTop({ title: "" });
   document.title = "KONI";
@@ -221,12 +227,18 @@ function renderMenu() {
     const devices = state.devices.filter((d) => d.farm_id === farm.id);
     const alerts = devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
     return `
-      <div class="farm-head">
-        <span class="label">Finca · ${devices.length} ${devices.length === 1 ? "equip" : "equips"}${alerts ? ` · <span style="color:var(--danger)">${alerts} amb tensió baixa</span>` : ""}</span>
-        <h1>${escapeHtml(farm.name)}</h1>
-      </div>
-      <div class="tiles">${devices.map(tile).join("") || '<p class="muted">Cap equip encara.</p>'}</div>`;
-  }).join('<div style="height:20px"></div>');
+      <section class="farm">
+        <div class="farm-head">
+          <span class="farm-icon" aria-hidden="true">${FARM_ICON}</span>
+          <div class="farm-title">
+            <span class="label">Finca · ${devices.length} ${devices.length === 1 ? "equip" : "equips"}</span>
+            <h1>${escapeHtml(farm.name)}</h1>
+            ${alerts ? `<span class="farm-alerts">${alerts} amb tensió baixa</span>` : ""}
+          </div>
+        </div>
+        <div class="tiles">${devices.map(tile).join("") || '<p class="muted">Cap equip encara.</p>'}</div>
+      </section>`;
+  }).join("");
 }
 
 // Avís mentre el compte no tingui correu: sense correu, si canvies de mòbil perds l'accés.
@@ -258,7 +270,7 @@ function tile(device) {
   }
   return `<button class="tile ${status.key}" type="button" data-device-id="${device.id}">
       <span><strong>${name}</strong><span class="meta"><span class="mono">${code}</span> · ${status.text}</span></span>
-      <span class="value"><span class="reading">${bolts(summary)}<span><b>${fmt1(summary.kv)}</b><small>kV</small></span></span><span class="when">${relative(summary.time)}</span></span>
+      <span class="value"><span class="reading"><span><b>${fmt1(summary.kv)}</b><small>kV</small></span>${bolts(summary)}</span><span class="when">${relative(summary.time)}</span></span>
     </button>`;
 }
 
@@ -279,6 +291,7 @@ async function showDevice(device) {
     state.latest = null;
     $("chart").innerHTML = "";
     $("readingsTable").innerHTML = "";
+    $("readingsDetails").open = false;
   }
 
   const farm = farmOf(device);
@@ -430,12 +443,22 @@ function renderDevice() {
   $("newerButton").style.visibility = state.day > 0 ? "visible" : "hidden";
 
   renderChart(threshold);
+  readingsSummaryText();
   $("readingsTable").innerHTML = n
     ? [...state.dayReadings].reverse().map((r, i) => `
       <tr><td class="muted">${n - i}</td><td>${time(r.time)}</td>
       <td class="kv ${r.kv < threshold ? "below" : ""}">${fmt1(r.kv)}</td></tr>`).join("")
     : `<tr><td colspan="3" class="muted">Cap lectura aquest dia.</td></tr>`;
 }
+
+// Text del botó que plega/desplega la llista de lectures del dia.
+function readingsSummaryText() {
+  const n = state.dayReadings.length;
+  $("readingsSummary").textContent = !n ? "Cap lectura aquest dia"
+    : $("readingsDetails").open ? "Amagar les lectures"
+    : n > 1 ? `Veure les ${n} lectures` : "Veure la lectura";
+}
+$("readingsDetails").addEventListener("toggle", readingsSummaryText);
 
 // Gràfic d'un dia: eix de 0 a 24 h, totes les lectures del dia i la línia de l'avís.
 function renderChart(threshold) {

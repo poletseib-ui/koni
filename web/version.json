@@ -1,7 +1,9 @@
 {
-  "version": "0.9.1",
+  "version": "0.10.0",
   "date": "2026-12-05",
   "notes": [
-    "Corregit: en baixar fins al final, el mapa de l'equip ja no queda per sobre de la barra de dalt."
+    "La llista de lectures del dia queda plegada sota el gràfic: toca «Veure les lectures» per obrir-la.",
+    "El nom de la finca es veu més clar, amb la granja al costat.",
+    "Els llamps ara surten a la dreta del valor i brillen quan hi ha tensió."
   ]
 }

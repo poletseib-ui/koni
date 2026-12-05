@@ -264,8 +264,33 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* --- Llista d'equips (menú) ----------------------------------------------- */
-.farm-head { margin: 8px 0 10px; }
-.farm-head h1 { margin-top: 2px; }
+/* Capçalera de finca: com un rètol de mas, amb la masia en groc i franja groga a l'esquerra */
+.farm + .farm { margin-top: 28px; }
+.farm-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 -16px;
+  padding: 14px 16px 14px 12px;
+  border-left: 4px solid var(--accent);
+  background: rgba(0, 0, 0, 0.26);
+}
+.farm-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.farm-icon svg { width: 32px; height: 32px; }
+.farm-title { flex: 1; min-width: 0; }
+.farm-title .label { color: var(--accent); }
+.farm-title h1 { margin-top: 3px; font-size: 1.55rem; overflow-wrap: anywhere; }
+.farm-alerts { display: block; margin-top: 4px; color: var(--danger); font-size: 0.8rem; font-weight: 700; }
+.farm .tiles { margin-top: 0; }
 
 /* Equips de punta a punta de la pantalla */
 .tiles { display: grid; gap: 6px; margin: 0 -16px; }
@@ -301,10 +326,19 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .tile .value .reading { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
-.bolts { display: inline-flex; gap: 2px; vertical-align: middle; }
-.bolts svg { width: 17px; height: 24px; fill: rgba(0, 0, 0, 0.3); }
-.bolts svg.on { fill: var(--accent); }
-.bolts.stale svg.on { fill: var(--warn); }
+/* Encès: farcit groc + halo translúcid més gros que el farcit, com una llum encesa */
+.bolts { display: inline-flex; gap: 5px; vertical-align: middle; }
+.bolts svg { width: 17px; height: 24px; overflow: visible; fill: rgba(0, 0, 0, 0.28); }
+.bolts svg.on {
+  fill: var(--accent);
+  stroke: rgba(245, 197, 24, 0.38);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 4px rgba(245, 197, 24, 0.6));
+}
+.bolts.stale svg.on { fill: var(--warn); stroke: rgba(255, 127, 17, 0.38); filter: drop-shadow(0 0 4px rgba(255, 127, 17, 0.55)); }
+.hero-metric .bolts { gap: 7px; }
 .hero-metric .bolts svg { width: 22px; height: 32px; }
 
 /* --- Vista d'un equip -------------------------------------------------------- */
@@ -370,6 +404,23 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 
 .pager { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin-top: 10px; }
 .pager span { color: var(--muted); font-size: 0.8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Lectures del dia: plegades per defecte */
+details.readings { padding: 0; }
+details.readings summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 18px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+details.readings summary::-webkit-details-marker { display: none; }
+details.readings .chev { width: 20px; height: 20px; color: var(--accent); transition: transform 0.15s; }
+details.readings[open] .chev { transform: rotate(180deg); }
+details.readings table { margin: 0 18px 12px; width: calc(100% - 36px); }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
