@@ -1,9 +1,11 @@
 {
-  "version": "0.10.1",
+  "version": "0.11.0",
   "date": "2026-12-06",
   "notes": [
-    "La finca té un rètol nou, en groc, ben enganxat a dalt.",
-    "Si algun equip té la tensió baixa, ho veuràs amb un número vermell al costat de la granja.",
-    "A la barra de tensió, l'avís surt just sota la ratlla blanca i amb els kV."
+    "Estira la llista cap avall per actualitzar les dades: els llamps s'encenen mentre estires.",
+    "Si no hi ha cobertura, t'ho diem en lloc de quedar-nos carregant. I mentrestant pots fer saltar la vaca per sobre del pastor.",
+    "Quan fa més d'un dia que un equip no envia dades, ho veuràs en taronja al costat de l'hora.",
+    "Els equips amb tensió baixa ja no tenen la vora vermella, i les targetes de dins de l'equip es veuen més clares.",
+    "Amb l'app instal·lada, la icona mostra quants equips tenen la tensió baixa (als mòbils que ho permeten)."
   ]
 }

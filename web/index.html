@@ -13,6 +13,42 @@
   <meta name="apple-mobile-web-app-title" content="KONI">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
+    // Temps d'espera de la càrrega. Aquí i no a app.js: si no hi ha cobertura, potser ni app.js arriba a carregar.
+    (function () {
+      var SLOW = [
+        "Les dades venen a pas de vaca...",
+        "Buscant cobertura pel mig del prat...",
+        "El senyal està saltant el pastor...",
+      ];
+      var JOKES = [
+        "Sembla que la cobertura ha saltat el pastor i ha marxat camp a través.",
+        "Les vaques s'han menjat la cobertura.",
+        "Aquí no arriba ni un llamp de senyal.",
+        "Les dades s'han quedat enganxades al filferro.",
+        "El senyal va més lent que un ramat de tornada a l'estable.",
+      ];
+      var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
+      window.koniOffline = function () {
+        var loading = document.getElementById("loading");
+        if (!loading || loading.hidden) return;
+        loading.hidden = true;
+        document.getElementById("offlineJoke").textContent = pick(JOKES);
+        document.getElementById("offline").hidden = false;
+        // Joc de la vaca (fitxer a part, només es baixa ara)
+        var game = document.createElement("script");
+        game.src = "joc.js";
+        game.onload = function () { if (window.koniJoc) window.koniJoc(document.getElementById("offlineGame")); };
+        document.head.appendChild(game);
+      };
+      setTimeout(function () {
+        var slow = document.getElementById("loadingSlow");
+        if (window.koniLoaded || !slow) return;
+        slow.textContent = pick(SLOW);
+        slow.hidden = false;
+      }, 6000);
+      setTimeout(function () { if (!window.koniLoaded) window.koniOffline(); }, 15000);
+    })();
+
     // Es guarda la invitació d'instal·lar (Android/Chrome) per mostrar el nostre botó.
     addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
@@ -43,7 +79,23 @@
     </div>
 
     <!-- Carregant -->
-    <section id="loading"><div class="spinner"></div></section>
+    <section id="loading">
+      <div class="spinner" role="status" aria-label="Carregant"><i></i><i></i><i></i></div>
+      <p class="muted small center" id="loadingSlow" hidden></p>
+    </section>
+
+    <!-- No arriben les dades (sense cobertura o el servidor no respon) -->
+    <section id="offline" class="card center" hidden>
+      <div class="spinner off" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2>No arriben les dades</h2>
+      <p class="muted" id="offlineJoke"></p>
+      <div id="offlineGame"></div>
+      <p class="muted small" style="margin-top:8px">Comprova la cobertura o la connexió i torna-ho a provar.</p>
+      <button id="offlineRetry" type="button" onclick="location.reload()">Tornar-ho a provar</button>
+    </section>
+
+    <!-- Estirar per recarregar -->
+    <div class="ptr" id="ptr" hidden><div class="spinner manual" role="status" aria-label="Actualitzant"><i></i><i></i><i></i></div></div>
 
     <!-- Sense sessió -->
     <section id="welcome" class="card center" hidden>

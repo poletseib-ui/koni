@@ -252,16 +252,33 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .chip.ref { border: 1px solid var(--line); background: transparent; color: var(--text); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0.06em; }
 
-.spinner {
-  width: 32px;
-  height: 32px;
-  margin: 16px auto;
-  border: 3px solid var(--line);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.9s linear infinite;
+/* Càrrega: els tres llamps de l'indicador de tensió s'encenen un darrere l'altre */
+.spinner { display: flex; justify-content: center; gap: 7px; margin: 20px auto; }
+.spinner i { position: relative; width: 20px; height: 28px; animation: bolt-glow 1.5s infinite; }
+.spinner i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cpath d='M13.5 1 3 13.5h6.5L8 23l11-13.5h-6.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 24'%3E%3Cpath d='M13.5 1 3 13.5h6.5L8 23l11-13.5h-6.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: bolt-on 1.5s infinite;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+.spinner i:nth-child(2), .spinner i:nth-child(2)::before { animation-delay: 0.25s; }
+.spinner i:nth-child(3), .spinner i:nth-child(3)::before { animation-delay: 0.5s; }
+@keyframes bolt-on { 0%, 10% { background: rgba(0, 0, 0, 0.28); } 25%, 60% { background: var(--accent); } 80%, 100% { background: rgba(0, 0, 0, 0.28); } }
+@keyframes bolt-glow { 0%, 10% { filter: none; } 25%, 60% { filter: drop-shadow(0 0 5px rgba(245, 197, 24, 0.7)); } 80%, 100% { filter: none; } }
+/* Apagats (sense dades) o encesos a mà (estirar per recarregar) */
+.spinner.off i, .spinner.off i::before, .spinner.manual i, .spinner.manual i::before { animation: none; }
+.spinner.manual i.on { filter: drop-shadow(0 0 5px rgba(245, 197, 24, 0.7)); }
+.spinner.manual i.on::before { background: var(--accent); }
+
+/* Estirar per recarregar: els llamps apareixen sota la barra de dalt */
+body { overscroll-behavior-y: contain; }
+.ptr { position: fixed; top: 0; left: 0; right: 0; z-index: 4; height: 56px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ptr .spinner { margin: 0; }
+#offline { margin-top: 24px; }
+#offline .spinner { margin-top: 4px; }
 
 /* --- Llista d'equips (menú) ----------------------------------------------- */
 /* Capçalera de finca: com un rètol de mas, amb la masia en groc i franja groga a l'esquerra */
@@ -343,7 +360,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .tile .value b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tile .value small { margin-left: 2px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .tile .value .when { display: block; margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
-.tile.danger .value b { color: var(--danger); }
+.tile.st-danger .value b, .tile.st-danger .st { color: var(--danger); }
+.tile .value .when.stale, .hero-metric .when.stale { color: var(--warn); font-weight: 700; }
+.tile .st { font-weight: 700; }
 .tile .value .reading { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
@@ -363,6 +382,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .hero-metric .bolts svg { width: 22px; height: 32px; }
 
 /* --- Vista d'un equip -------------------------------------------------------- */
+/* Targetes més fosques que el fons perquè destaquin; camps i botons secundaris encara més foscos */
+#deviceView { --surface: #21501a; --surface-2: #19401a; --line: #173c12; }
+#deviceView .card, #deviceView .hero-metric, #deviceView .stats { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
 .device-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 4px 0 14px; }
 .device-head h1 { margin: 2px 0 8px; }
 .device-switch { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -378,7 +400,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
     var(--surface);
   overflow: hidden;
 }
-.hero-metric.danger { background: linear-gradient(180deg, rgba(120, 10, 0, 0.35), transparent 70%), var(--surface); border-color: var(--danger); }
+.hero-metric.danger { background: linear-gradient(180deg, rgba(120, 10, 0, 0.35), transparent 70%), var(--surface); }
 .hero-metric.warn { background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 70%), var(--surface); }
 .hero-metric .big {
   display: flex;

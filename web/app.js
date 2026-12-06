@@ -63,10 +63,11 @@ const deviceLabel = (device) => device.name || device.code;
 /** Estat d'un equip segons l'última lectura. */
 function statusOf(device, reading) {
   if (!reading) return { key: "pending", chip: "warn", text: "Pendent d'instal·lar" };
+  // «Sense dades» no va aquí: surt a la línia de l'hora, en taronja com els llamps (staleText).
   const stale = isStale(reading);
-  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: stale ? "Tensió baixa · sense dades +24 h" : "Tensió baixa" };
-  if (stale) return { key: "warn", chip: "warn", text: "Sense dades +24 h" };
-  return { key: "ok", chip: "ok", text: "Fil OK" };
+  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: "Tensió baixa", stale };
+  if (stale) return { key: "warn", chip: "warn", text: "Fil OK", chipText: "Sense dades", stale };
+  return { key: "ok", chip: "ok", text: "Fil OK", stale };
 }
 
 const isStale = (reading) => Date.now() - reading.time.getTime() > STALE_HOURS * 3600_000;
@@ -111,10 +112,12 @@ function whatsappUrl(text, phone = "") {
 // ---------------------------------------------------------------------------
 
 async function loadDevices() {
-  const [{ data: farms }, { data: devices }] = await Promise.all([
+  const [farmsRes, devicesRes] = await Promise.all([
     supabase.from("farms").select("id, name").order("name"),
     supabase.from("devices").select(DEVICE_COLUMNS).order("name"),
   ]);
+  if (farmsRes.error || devicesRes.error) throw farmsRes.error || devicesRes.error;
+  const farms = farmsRes.data, devices = devicesRes.data;
   state.farms = farms ?? [];
   const order = new Map(state.farms.map((f, i) => [f.id, i]));
   state.devices = (devices ?? []).sort((a, b) =>
@@ -141,9 +144,20 @@ const toReading = (r) => ({
 async function loadSummaries() {
   const results = await Promise.all(state.devices.map((d) => readingsQuery(d).limit(1)));
   state.devices.forEach((d, i) => {
+    if (results[i].error) return; // es manté l'última que teníem
     const row = results[i].data?.[0];
     state.summaries[d.id] = row ? toReading(row) : null;
   });
+  updateAppBadge();
+}
+
+// Número a la icona de l'app (com WhatsApp): equips amb tensió baixa.
+// Només a l'app instal·lada i en navegadors que ho admeten (Chrome/Edge d'escriptori, iPhone amb avisos permesos).
+// S'actualitza quan l'app s'obre; amb els avisos push s'actualitzarà també amb l'app tancada.
+function updateAppBadge() {
+  if (!("setAppBadge" in navigator)) return;
+  const low = state.devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
+  (low ? navigator.setAppBadge(low) : navigator.clearAppBadge()).catch(() => {});
 }
 
 // Lectures d'un dia sencer (hora local), des de l'alta.
@@ -267,9 +281,11 @@ function tile(device) {
       <span><strong>${name}</strong><span class="meta mono">${code}</span></span>
       <span class="chip warn">Instal·lar</span></button>`;
   }
-  return `<button class="tile ${status.key}" type="button" data-device-id="${device.id}">
-      <span><strong>${name}</strong><span class="meta"><span class="mono">${code}</span> · ${status.text}</span></span>
-      <span class="value"><span class="reading"><span><b>${fmt1(summary.kv)}</b><small>kV</small></span>${bolts(summary)}</span><span class="when">${relative(summary.time)}</span></span>
+  return `<button class="tile st-${status.key}" type="button" data-device-id="${device.id}">
+      <span><strong>${name}</strong><span class="meta"><span class="mono">${code}</span> · <span class="st">${status.text}</span></span></span>
+      <span class="value"><span class="reading"><span><b>${fmt1(summary.kv)}</b><small>kV</small></span>${bolts(summary)}</span>${status.stale
+        ? `<span class="when stale">Sense dades · ${formatDateTime(summary.time)}</span>`
+        : `<span class="when">${relative(summary.time)}</span>`}</span>
     </button>`;
 }
 
@@ -410,13 +426,16 @@ function renderDevice() {
   // Valor actual
   $("hero").className = `hero-metric ${status.key === "ok" ? "" : status.key}`;
   $("stateChip").className = `chip ${status.chip}`;
-  $("stateText").textContent = status.text;
+  $("stateText").textContent = status.chipText ?? status.text;
   $("lastValue").textContent = fmt1(latest.kv);
   $("heroBolts").innerHTML = bolts(latest);
   const ago = relative(latest.time);
   const signal = signalText(latest.rssi);
-  $("lastTime").textContent = [ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`,
-    signal === "--" ? "" : `cobertura ${signal.toLowerCase()}`].filter(Boolean).join(" · ");
+  $("lastTime").classList.toggle("stale", status.stale);
+  $("lastTime").textContent = status.stale
+    ? `Sense dades +24 h · última lectura ${formatDateTime(latest.time).replace(/^A/, "a")}`
+    : [ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`,
+      signal === "--" ? "" : `cobertura ${signal.toLowerCase()}`].filter(Boolean).join(" · ");
 
   // Barra amb la marca de l'avís
   const scaleMax = Math.max(8, Math.ceil(Math.max(latest.kv, threshold) * 1.25));
@@ -1023,6 +1042,55 @@ async function route() {
 
 window.addEventListener("popstate", route);
 
+// Estirar cap avall per recarregar la llista d'equips. Els llamps es van encenent mentre estires.
+const PULL_TRIGGER = 70;
+const pull = { startY: null, dist: 0, busy: false };
+const menuVisible = () => !$("menuView").hidden && $("news").hidden;
+
+function setPull(dist, animate = false) {
+  pull.dist = dist;
+  const ptr = $("ptr");
+  ptr.style.transition = $("menuView").style.transition = animate ? "transform 0.2s" : "none";
+  $("menuView").style.transform = dist ? `translateY(${dist}px)` : "";
+  ptr.style.top = `${document.querySelector(".topbar").offsetHeight}px`;
+  ptr.style.transform = `translateY(${dist - 56}px)`;
+  ptr.hidden = dist === 0 && !pull.busy;
+  const lit = Math.min(3, Math.floor((dist / PULL_TRIGGER) * 3));
+  ptr.querySelectorAll("i").forEach((el, i) => el.classList.toggle("on", i < lit));
+}
+
+window.addEventListener("touchstart", (e) => {
+  if (pull.busy || !menuVisible() || window.scrollY > 0 || e.touches.length !== 1) return;
+  pull.startY = e.touches[0].clientY;
+}, { passive: true });
+
+window.addEventListener("touchmove", (e) => {
+  if (pull.startY === null) return;
+  const dy = e.touches[0].clientY - pull.startY;
+  if (dy <= 0 || window.scrollY > 0) return setPull(0);
+  e.preventDefault();
+  setPull(Math.min(110, dy * 0.5));
+}, { passive: false });
+
+window.addEventListener("touchend", async () => {
+  if (pull.startY === null) return;
+  pull.startY = null;
+  if (pull.dist < PULL_TRIGGER) return setPull(0, true);
+  pull.busy = true;
+  $("ptr").querySelector(".spinner").classList.remove("manual");
+  setPull(56, true);
+  try {
+    await loadDevices();
+    await loadSummaries();
+    renderMenu();
+  } catch {
+    toast("No s'han pogut actualitzar les dades. Comprova la cobertura.");
+  }
+  pull.busy = false;
+  $("ptr").querySelector(".spinner").classList.add("manual");
+  setPull(0, true);
+});
+
 setInterval(() => {
   if (document.visibilityState !== "visible" || !state.devices.length) return;
   if (state.selected && state.day === 0) refreshDevice();
@@ -1040,8 +1108,15 @@ setInterval(() => {
     return;
   }
 
-  state.session = await getSession();
-  if (state.session) await loadDevices();
+  try {
+    state.session = await getSession();
+    if (state.session) await loadDevices();
+  } catch {
+    window.koniOffline?.();
+    return;
+  }
+  if ($("offline").hidden === false) return; // ja ha saltat el temps d'espera
+  window.koniLoaded = true;
   $("loading").hidden = true;
 
   if (!state.session || !state.farms.length) {
