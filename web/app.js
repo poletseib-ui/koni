@@ -225,15 +225,14 @@ function renderMenu() {
 
   $("farmList").innerHTML = accountReminder() + state.farms.map((farm) => {
     const devices = state.devices.filter((d) => d.farm_id === farm.id);
-    const alerts = devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
+    const low = devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
     return `
       <section class="farm">
         <div class="farm-head">
-          <span class="farm-icon" aria-hidden="true">${FARM_ICON}</span>
+          <span class="farm-icon">${FARM_ICON}${low ? `<span class="farm-badge" role="img" aria-label="${low} ${low === 1 ? "equip" : "equips"} amb tensió baixa"><svg viewBox="0 0 22 24">${BOLT}</svg>${low}</span>` : ""}</span>
           <div class="farm-title">
             <span class="label">Finca · ${devices.length} ${devices.length === 1 ? "equip" : "equips"}</span>
             <h1>${escapeHtml(farm.name)}</h1>
-            ${alerts ? `<span class="farm-alerts">${alerts} amb tensió baixa</span>` : ""}
           </div>
         </div>
         <div class="tiles">${devices.map(tile).join("") || '<p class="muted">Cap equip encara.</p>'}</div>
@@ -423,8 +422,10 @@ function renderDevice() {
   const scaleMax = Math.max(8, Math.ceil(Math.max(latest.kv, threshold) * 1.25));
   $("gaugeFill").style.width = `${Math.min(100, (latest.kv / scaleMax) * 100)}%`;
   $("gaugeMark").style.left = `${(threshold / scaleMax) * 100}%`;
-  $("gaugeMarkLabel").textContent = `avís ${fmt1(threshold)}`;
+  $("gaugeMarkLabel").textContent = `avís ${fmt1(threshold)} kV`;
   $("gaugeMax").textContent = `${scaleMax} kV`;
+  $("gaugeScale").style.setProperty("--mark", `${(threshold / scaleMax) * 100}%`);
+  placeMarkLabel();
 
   // Dades
   const values = state.dayReadings.map((r) => r.kv);
@@ -450,6 +451,21 @@ function renderDevice() {
       <td class="kv ${r.kv < threshold ? "below" : ""}">${fmt1(r.kv)}</td></tr>`).join("")
     : `<tr><td colspan="3" class="muted">Cap lectura aquest dia.</td></tr>`;
 }
+
+// El text de l'avís va sota la ratlla blanca (el CSS el centra i el manté dins la barra).
+// Si trepitja el «0» o el màxim de l'escala, aquell número s'amaga.
+function placeMarkLabel() {
+  const label = $("gaugeMarkLabel");
+  if (!label.offsetWidth) return; // vista amagada
+  $("gaugeScale").style.setProperty("--half", `${label.offsetWidth / 2}px`);
+  const r = label.getBoundingClientRect();
+  for (const id of ["gaugeZero", "gaugeMax"]) {
+    $(id).style.visibility = "visible";
+    const o = $(id).getBoundingClientRect();
+    $(id).style.visibility = r.left < o.right + 6 && r.right > o.left - 6 ? "hidden" : "visible";
+  }
+}
+window.addEventListener("resize", placeMarkLabel);
 
 // Text del botó que plega/desplega la llista de lectures del dia.
 function readingsSummaryText() {

@@ -271,9 +271,11 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   align-items: center;
   gap: 14px;
   margin: 0 -16px;
-  padding: 14px 16px 14px 12px;
-  border-left: 4px solid var(--accent);
-  background: rgba(0, 0, 0, 0.26);
+  padding: 14px 16px;
+  /* groc sòlid darrere la granja que es va fent transparent cap a la dreta */
+  background:
+    linear-gradient(90deg, var(--accent) 0, var(--accent) 64px, rgba(245, 197, 24, 0.8) 40%, rgba(245, 197, 24, 0.4) 100%),
+    rgba(0, 0, 0, 0.22);
 }
 .farm-icon {
   display: grid;
@@ -281,16 +283,35 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: var(--radius);
-  background: var(--accent);
   color: var(--accent-ink);
 }
-.farm-icon svg { width: 32px; height: 32px; }
+.farm-icon { position: relative; }
+.farm-icon > svg { width: 32px; height: 32px; }
+/* Insígnia d'equips amb tensió baixa, a la cantonada de la granja */
+.farm-badge {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: 10px;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+.farm-badge svg { width: 9px; height: 11px; fill: currentColor; }
 .farm-title { flex: 1; min-width: 0; }
-.farm-title .label { color: var(--accent); }
-.farm-title h1 { margin-top: 3px; font-size: 1.55rem; overflow-wrap: anywhere; }
-.farm-alerts { display: block; margin-top: 4px; color: var(--danger); font-size: 0.8rem; font-weight: 700; }
-.farm .tiles { margin-top: 0; }
+/* Text fosc: el groc no arriba mai a transparent, així es llegeix a tota l'amplada */
+.farm-title .label { color: rgba(15, 31, 12, 0.75); }
+.farm-title h1 { margin-top: 3px; color: var(--accent-ink); font-size: 1.55rem; overflow-wrap: anywhere; }
+/* La primera finca enganxada a la barra de dalt; separació entre la finca i els equips com entre equips (o una mica més) */
+#farmList > .farm:first-child { margin-top: -16px; }
+.farm .tiles { margin-top: 8px; }
 
 /* Equips de punta a punta de la pantalla */
 .tiles { display: grid; gap: 6px; margin: 0 -16px; }
@@ -382,7 +403,16 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .hero-metric.danger .gauge .fill { background: var(--danger); }
 .hero-metric.warn .gauge .fill { background: var(--warn); }
 .gauge .mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); }
-.gauge-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+.gauge-scale { position: relative; display: flex; justify-content: space-between; color: var(--muted); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+/* Text de l'avís just sota la ratlla blanca, sense sortir de la barra pels costats */
+.gauge-scale .mark-label {
+  position: absolute;
+  top: 0;
+  left: clamp(0px, calc(var(--mark, 50%) + 1px - var(--half, 24px)), calc(100% - 2 * var(--half, 24px)));
+  color: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 .stats {
   display: grid;

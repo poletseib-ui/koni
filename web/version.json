@@ -1,9 +1,9 @@
 {
-  "version": "0.10.0",
-  "date": "2026-12-05",
+  "version": "0.10.1",
+  "date": "2026-12-06",
   "notes": [
-    "La llista de lectures del dia queda plegada sota el gràfic: toca «Veure les lectures» per obrir-la.",
-    "El nom de la finca es veu més clar, amb la granja al costat.",
-    "Els llamps ara surten a la dreta del valor i brillen quan hi ha tensió."
+    "La finca té un rètol nou, en groc, ben enganxat a dalt.",
+    "Si algun equip té la tensió baixa, ho veuràs amb un número vermell al costat de la granja.",
+    "A la barra de tensió, l'avís surt just sota la ratlla blanca i amb els kV."
   ]
 }
