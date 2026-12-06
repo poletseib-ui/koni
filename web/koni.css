@@ -632,3 +632,13 @@ header.top h1 { font-size: 1.5rem; }
 /* Qui i quan ha canviat cada ajust */
 .changed { min-height: 1em; margin: 6px 0 0; color: var(--muted); font-size: 0.75rem; }
 .changed:empty { display: none; }
+
+/* Escàner de QR (alta des de dins l'app) */
+.scanner { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #000; }
+.scanner video { flex: 1; width: 100%; min-height: 0; object-fit: cover; }
+.scanner-frame {
+  position: absolute; top: 42%; left: 50%; width: min(64vw, 280px); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 3px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+}
+.scanner-foot { padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); background: var(--brand); color: var(--text); text-align: center; }
+.scanner-foot p { font-weight: 700; }

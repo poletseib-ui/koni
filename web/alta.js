@@ -8,7 +8,7 @@ import { isStandalone, isIos, registerServiceWorker, PENDING_CLAIM_KEY } from ".
 import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
 
 const STEPS = [
-  "step-instal", "step-codi", "step-usat", "step-invitacio", "step-finca", "step-muntatge", "step-prova",
+  "step-instal", "step-tinc", "step-codi", "step-usat", "step-invitacio", "step-finca", "step-muntatge", "step-prova",
   "step-llindar", "step-correu", "step-fet",
 ];
 const PROVA_TIMEOUT_S = 6 * 60;
@@ -39,8 +39,8 @@ function show(stepId) {
     : state.inviteMode
       ? ["step-instal", "step-finca", "step-muntatge", "step-prova", "step-llindar"]
       : ["step-instal", "step-invitacio"];
-  const visible = STEPS.filter((id) => !skipped.includes(id) && id !== "step-usat");
-  const position = stepId === "step-instal" ? -1 : visible.indexOf(stepId);
+  const visible = STEPS.filter((id) => !skipped.includes(id) && id !== "step-usat" && id !== "step-tinc");
+  const position = stepId === "step-instal" || stepId === "step-tinc" ? -1 : visible.indexOf(stepId);
   $("progress").innerHTML = visible.slice(1)
     .map((_, i) => `<span class="${i < position ? "done" : ""}"></span>`)
     .join("");
@@ -426,7 +426,146 @@ function installedNotice() {
   $("instalDone").hidden = false;
 }
 
-$("instalSkip").addEventListener("click", () => startAlta(state.claimCode));
+// A l'iPhone, Safari i l'app instal·lada no comparteixen la sessió: si continua aquí, l'equip
+// aniria a una finca nova en un altre compte. Abans d'això, un avís.
+$("instalSkip").addEventListener("click", () => {
+  if (isIos() && $("instalWarn").hidden) {
+    $("instalWarn").hidden = false;
+    $("instalSkip").hidden = true;
+    return;
+  }
+  startAlta(state.claimCode);
+});
+$("instalWarnContinue").addEventListener("click", () => startAlta(state.claimCode));
+
+// «Ja tinc l'app»: si aquí ja hi ha la sessió amb finques (Android, mateix navegador), es continua
+// i es podrà triar la finca. Si no (iPhone, un altre navegador), es fa des de dins l'app.
+$("haveAppButton").addEventListener("click", async () => {
+  busy($("haveAppButton"), true, "Comprovant...");
+  let farms = [];
+  try {
+    if (await getSession()) farms = (await supabase.from("farms").select("id").limit(1)).data ?? [];
+  } catch { /* sense connexió: millor fer-ho des de l'app */ }
+  busy($("haveAppButton"), false, "Ja tinc l'app KONI");
+  if (farms.length) return startAlta(state.claimCode);
+  $("tincCode").textContent = formatClaim(state.claimCode);
+  show("step-tinc");
+});
+
+const formatClaim = (code) => (code.length === 10 ? `${code.slice(0, 5)}-${code.slice(5)}` : code);
+
+$("tincCopy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(state.claimCode);
+    $("tincCopy").textContent = "Copiat ✓ Ara obre KONI";
+  } catch {
+    getSelection().selectAllChildren($("tincCode")); // si no es pot copiar, el deixem seleccionat
+    $("tincCopy").textContent = "Mantén premut el codi i copia'l";
+  }
+});
+$("tincBack").addEventListener("click", () => show("step-instal"));
+
+// ---------------------------------------------------------------------
+// Codi des de la càmera (QR de la targeta) o del porta-retalls
+// ---------------------------------------------------------------------
+
+const cleanCode = (text) => String(text ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+
+// El QR de la targeta porta l'adreça de l'alta (…alta.html?c=CODI). El de l'etiqueta porta ?equip=.
+function codeFromText(text) {
+  const raw = String(text ?? "").trim();
+  try {
+    const url = new URL(raw);
+    if (url.searchParams.get("equip")) return { label: true };
+    if (url.searchParams.get("c")) return { code: cleanCode(url.searchParams.get("c")) };
+  } catch { /* no és una adreça */ }
+  const code = cleanCode(raw);
+  return code.length >= 6 && code.length <= 12 ? { code } : {};
+}
+
+function useCode(code) {
+  $("codeInput").value = code;
+  $("codeButton").click();
+}
+
+let scanStream = null;
+let scanTimer = 0;
+
+// Lector de QR: el del mòbil si en té (Android); si no (iPhone), una llibreria petita que només es baixa ara.
+async function qrReader() {
+  if ("BarcodeDetector" in window) {
+    try {
+      if ((await window.BarcodeDetector.getSupportedFormats()).includes("qr_code")) {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        return async (video) => (await detector.detect(video))[0]?.rawValue ?? null;
+      }
+    } catch { /* continuem amb la llibreria */ }
+  }
+  const { default: jsQR } = await import("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  return async (video) => {
+    if (!video.videoWidth) return null;
+    const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" })?.data ?? null;
+  };
+}
+
+function stopScan() {
+  clearTimeout(scanTimer);
+  scanStream?.getTracks().forEach((t) => t.stop());
+  scanStream = null;
+  $("scanVideo").srcObject = null;
+  $("scanner").hidden = true;
+}
+
+$("scanButton").addEventListener("click", async () => {
+  showError("codeError", "");
+  busy($("scanButton"), true, "Obrint la càmera...");
+  let read;
+  try {
+    read = await qrReader();
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch (err) {
+    busy($("scanButton"), false, "Escanejar el QR");
+    showError("codeError", err?.name === "NotAllowedError"
+      ? "Cal donar permís a la càmera per escanejar. També pots escriure el codi."
+      : "No s'ha pogut obrir la càmera. Escriu el codi que hi ha sota el QR.");
+    return;
+  }
+  busy($("scanButton"), false, "Escanejar el QR");
+  $("scanMsg").textContent = "Apunta al QR de la targeta d'alta";
+  $("scanner").hidden = false;
+  const video = $("scanVideo");
+  video.srcObject = scanStream;
+  await video.play().catch(() => {});
+  const tick = async () => {
+    if (!scanStream) return;
+    const found = codeFromText(await read(video).catch(() => null));
+    if (found.code) { stopScan(); return useCode(found.code); }
+    if (found.label) $("scanMsg").textContent = "Aquest és el QR de l'etiqueta de l'equip. Escaneja el de la targeta d'alta.";
+    scanTimer = setTimeout(tick, 250);
+  };
+  tick();
+});
+$("scanCancel").addEventListener("click", stopScan);
+if (!navigator.mediaDevices?.getUserMedia) $("scanButton").hidden = true;
+
+$("pasteButton").addEventListener("click", async () => {
+  showError("codeError", "");
+  try {
+    const found = codeFromText(await navigator.clipboard.readText());
+    if (found.code) return useCode(found.code);
+    showError("codeError", "No hi ha cap codi copiat. Escriu-lo aquí.");
+  } catch {
+    $("codeInput").focus();
+    showError("codeError", "Mantén premut el camp del codi i tria Enganxar.");
+  }
+});
 
 // ---------------------------------------------------------------------
 // Mode instal·lació: equip ja registrat, venim de l'app

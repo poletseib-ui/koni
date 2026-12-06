@@ -105,6 +105,15 @@
           <div id="clientDone" hidden>
             <p>✅ Donat d'alta</p>
             <dl class="facts" id="clientFacts"></dl>
+
+            <!-- Si el client l'ha posat a una finca equivocada (p. ex. finca duplicada a l'iPhone) -->
+            <div class="move">
+              <label for="moveFarm">Moure a una altra finca</label>
+              <select id="moveFarm"><option value="">Carregant finques...</option></select>
+              <label class="inline small"><input type="checkbox" id="moveDrop" checked> Esborrar la finca d'ara si queda sense equips</label>
+              <div class="row"><button class="small" id="moveButton" type="button">Moure l'equip</button></div>
+              <p class="muted small" id="moveNote">L'equip s'emporta tot l'historial. Qui era a la finca d'ara deixa de veure'l.</p>
+            </div>
           </div>
           <div class="row">
             <a class="button secondary" id="appLink" target="_blank" rel="noopener">Obrir l'app</a>

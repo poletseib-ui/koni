@@ -68,13 +68,40 @@
 
       <div class="notice" id="instalDone" hidden>✅ KONI instal·lada. Obre-la des de la pantalla d'inici i l'alta continuarà allà.</div>
 
+      <button class="secondary" id="haveAppButton" type="button">Ja tinc l'app KONI</button>
+
+      <!-- iPhone: avís abans de continuar al navegador (allà no es veu la finca de l'app) -->
+      <div class="notice" id="instalWarn" hidden>
+        <strong>Ja tens l'app KONI amb la teva finca?</strong> Toca «Ja tinc l'app KONI»: si continues aquí, l'equip anirà a una finca nova.
+        <button class="small secondary" id="instalWarnContinue" type="button" style="margin-top:10px">És el meu primer equip: continuar aquí</button>
+      </div>
+
       <button class="link" id="instalSkip" type="button">Continuar al navegador</button>
+    </section>
+
+    <!-- Ja té l'app: l'alta es fa des de dins l'app, per afegir l'equip a la seva finca -->
+    <section class="card" id="step-tinc" hidden>
+      <img class="app-icon" src="icons/icon-192.png" alt="">
+      <h2 style="text-align:center">Afegeix-lo des de l'app</h2>
+      <p class="muted" style="text-align:center">Així l'equip va a la finca que ja tens.</p>
+      <ol class="howto">
+        <li>Copia el codi d'alta.</li>
+        <li>Obre <strong>KONI</strong> i toca <strong>+ Afegir un equip</strong>.</li>
+        <li>Toca <strong>Enganxar el codi</strong>, o bé <strong>Escanejar el QR</strong> i torna a escanejar la targeta.</li>
+      </ol>
+      <div class="code-box" id="tincCode"></div>
+      <button id="tincCopy" type="button">Copiar el codi</button>
+      <button class="link" id="tincBack" type="button">Tornar enrere</button>
     </section>
 
     <!-- 1. Codi (si no ve del QR o no és vàlid) -->
     <section class="card" id="step-codi" hidden>
       <h2>Codi</h2>
       <p class="muted">Escaneja el QR de la targeta d'alta o escriu el codi que hi ha a sota. També hi pots escriure el codi d'una invitació de la família.</p>
+      <div class="button-row" style="margin-top:12px">
+        <button class="small" id="scanButton" type="button">Escanejar el QR</button>
+        <button class="small secondary" id="pasteButton" type="button">Enganxar el codi</button>
+      </div>
       <label for="codeInput">Codi</label>
       <input id="codeInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="Ex: AB3D5FG7HK" maxlength="12">
       <div class="notice error" id="codeError" hidden></div>
@@ -194,6 +221,15 @@
       <a class="button" href="./">Obrir KONI</a>
     </section>
   </main>
+
+  <div class="scanner" id="scanner" hidden>
+    <video id="scanVideo" playsinline muted></video>
+    <div class="scanner-frame" aria-hidden="true"></div>
+    <div class="scanner-foot">
+      <p id="scanMsg">Apunta al QR de la targeta d'alta</p>
+      <button class="secondary" id="scanCancel" type="button">Cancel·lar</button>
+    </div>
+  </div>
 
   <script type="module" src="alta.js"></script>
 </body>

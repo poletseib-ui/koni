@@ -141,6 +141,7 @@ async function renderDetail(force = false) {
       <dt>Membres</dt><dd>${esc(d.db.n_members)}</dd>
       <dt>Última lectura</dt><dd>${fmtKv(d.db.last_kv)} · ${fmtWhen(d.db.last_at)}</dd>
       <dt>Lectures</dt><dd>${esc(d.db.n_readings)}</dd>`;
+    renderMoveOptions(d);
   } else if (force || lastQrFor !== `${d.code}|${base()}`) {
     lastQrFor = `${d.code}|${base()}`;
     try {
@@ -166,6 +167,63 @@ $("steps").addEventListener("change", async (e) => {
     alertLog(err.message);
   }
   refresh();
+});
+
+// --- Moure un equip a una altra finca ----------------------------------------------
+
+let farms = null;       // es carreguen la primera vegada que cal (la consulta és lenta)
+let farmsLoading = null;
+
+async function loadFarms(force = false) {
+  if (farms && !force) return farms;
+  farmsLoading ??= api("farms").then((r) => (farms = r.farms)).finally(() => (farmsLoading = null));
+  return farmsLoading;
+}
+
+function farmLabel(f) {
+  const owner = f.members.find((m) => m.role === "owner");
+  const who = owner ? (owner.name || "propietari sense nom") + (owner.email ? " ✉" : "") : "sense propietari";
+  const n = f.devices.length;
+  return `${f.name} · ${n} ${n === 1 ? "equip" : "equips"}${n ? ` (${f.devices.join(", ")})` : ""} · ${who}`;
+}
+
+async function renderMoveOptions(d) {
+  const select = $("moveFarm");
+  if (select.dataset.for === `${d.code}|${d.db.farm_id}` && farms) return;
+  select.dataset.for = `${d.code}|${d.db.farm_id}`;
+  try {
+    const list = await loadFarms();
+    if (selected !== d.code) return;
+    select.innerHTML = `<option value="">Tria la finca de destí...</option>` + list
+      .map((f) => `<option value="${esc(f.id)}" ${f.id === d.db.farm_id ? "disabled" : ""}>${esc(farmLabel(f))}${f.id === d.db.farm_id ? " (ara)" : ""}</option>`)
+      .join("");
+  } catch (err) {
+    select.innerHTML = `<option value="">Error: ${esc(err.message)}</option>`;
+  }
+}
+
+$("moveButton").addEventListener("click", async () => {
+  const d = devices.find((x) => x.code === selected);
+  const farmId = $("moveFarm").value;
+  if (!d || !farmId) return alert("Tria la finca de destí.");
+  const target = farms.find((f) => f.id === farmId);
+  const drop = $("moveDrop").checked;
+  if (!confirm(`Moure ${d.code} de «${d.db.farm_name}» a «${target.name}»?`
+    + (drop ? `\n\nSi «${d.db.farm_name}» queda sense equips, s'esborrarà.` : ""))) return;
+  $("moveButton").disabled = true;
+  $("moveNote").textContent = "Movent...";
+  try {
+    const r = await api(`devices/${d.code}/move`, { method: "POST", body: { farmId, dropEmpty: drop } });
+    $("moveNote").textContent = `Fet: ${d.code} ara és a «${r.farm_name}».`;
+    log(`Equip mogut a «${r.farm_name}».`);
+    await loadFarms(true);
+    $("moveFarm").dataset.for = "";
+    await refresh();
+  } catch (err) {
+    $("moveNote").textContent = `Error: ${err.message}`;
+  } finally {
+    $("moveButton").disabled = false;
+  }
 });
 
 // --- TTGO virtual ------------------------------------------------------------

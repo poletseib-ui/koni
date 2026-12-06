@@ -54,7 +54,7 @@ function localCodes() {
 }
 
 const LIST_SQL = `
-select d.code, d.name, f.name as farm_name, d.claimed_at, d.last_seen_at, d.fw_version, d.threshold_kv,
+select d.code, d.name, d.farm_id, f.name as farm_name, d.claimed_at, d.last_seen_at, d.fw_version, d.threshold_kv,
        lr.voltage_kv as last_kv, lr.received_at as last_at,
        (select count(*) from public.readings r2 where r2.device_id = d.id) as n_readings,
        (select count(*) from public.farm_members fm where fm.farm_id = d.farm_id) as n_members
@@ -65,6 +65,32 @@ left join lateral (
   where r.device_id = d.id order by r.received_at desc limit 1
 ) lr on true
 order by d.created_at;`;
+
+// Totes les finques, amb els seus equips i membres (per moure equips quan un client s'ha equivocat).
+const FARMS_SQL = `
+select f.id, f.name, f.created_at,
+       coalesce((select json_agg(d.code order by d.code) from public.devices d where d.farm_id = f.id), '[]') as devices,
+       coalesce((select json_agg(json_build_object('name', coalesce(m.display_name, ''), 'role', m.role,
+                                                   'email', u.email is not null) order by m.role desc, m.created_at)
+                 from public.farm_members m join auth.users u on u.id = m.user_id
+                 where m.farm_id = f.id), '[]') as members
+from public.farms f
+order by lower(f.name), f.created_at;`;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Mou un equip (amb tot l'historial) a una altra finca. Opcionalment esborra la finca d'origen si queda
+// sense equips (amb els seus membres i invitacions; els usuaris no s'esborren).
+const moveSql = (code, farmId, dropEmpty) => `
+begin;
+create temp table t_from on commit drop as select farm_id from public.devices where code = '${code}';
+update public.devices set farm_id = '${farmId}'
+  where code = '${code}' and exists (select 1 from public.farms where id = '${farmId}');
+${dropEmpty ? `delete from public.farms f where f.id in (select farm_id from t_from) and f.id <> '${farmId}'
+  and not exists (select 1 from public.devices d where d.farm_id = f.id);` : ""}
+commit;
+select d.farm_id, f.name as farm_name from public.devices d left join public.farms f on f.id = d.farm_id
+where d.code = '${code}';`;
 
 // Esborra un equip simulat i tot el que en depèn (finca buida, usuaris sense altres finques).
 const deleteSql = (code) => `
@@ -114,7 +140,21 @@ async function api(req, res, url) {
     res.end(JSON.stringify(body));
   };
 
+  // GET /api/farms  -> totes les finques (per moure equips)
+  if (parts[1] === "farms" && !parts[2] && req.method === "GET") return json(200, { farms: await runSql(FARMS_SQL) });
+
   if (parts[1] !== "devices") return json(404, { error: "No trobat" });
+
+  // POST /api/devices/:code/move {farmId, dropEmpty}  -> qualsevol equip de Supabase, no cal tenir-lo en aquest ordinador
+  if (action === "move" && req.method === "POST") {
+    const body = await readJson(req);
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    if (!UUID_RE.test(String(body.farmId ?? ""))) return json(400, { error: "Finca no vàlida" });
+    const [row] = await runSql(moveSql(code, body.farmId, body.dropEmpty === true));
+    if (!row) return json(404, { error: "Aquest equip no és a Supabase" });
+    if (row.farm_id !== body.farmId) return json(409, { error: "No s'ha pogut moure (la finca de destí no existeix?)" });
+    return json(200, { ok: true, farm_name: row.farm_name });
+  }
 
   // GET /api/devices
   if (!code && req.method === "GET") return json(200, { devices: await listDevices(), steps: STEPS });

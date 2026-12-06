@@ -90,3 +90,5 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; margin: 0; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; }
+.move { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.move label.inline { margin-top: .5rem; }
