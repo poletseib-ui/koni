@@ -1,9 +1,8 @@
 {
-  "version": "0.12.0",
-  "date": "2026-12-06",
+  "version": "0.12.1",
+  "date": "2026-12-07",
   "notes": [
-    "Si ja tens l'app i compres un altre KONI, toca «Ja tinc l'app KONI» a l'alta i l'equip anirà a la teva finca.",
-    "A «Afegir un equip» pots escanejar el QR de la targeta amb la càmera o enganxar el codi, sense haver-lo d'escriure.",
-    "A l'iPhone t'avisem abans de crear una finca nova des del navegador."
+    "Pantalla més neta: ja no hi ha textos d'estat, només els llamps i els colors.",
+    "A baix de tot de la llista tens una petita llegenda del que vol dir cada llamp i cada color."
   ]
 }

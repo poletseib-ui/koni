@@ -360,9 +360,7 @@ body { overscroll-behavior-y: contain; }
 .tile .value b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tile .value small { margin-left: 2px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .tile .value .when { display: block; margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
-.tile.st-danger .value b, .tile.st-danger .st { color: var(--danger); }
-.tile .value .when.stale, .hero-metric .when.stale { color: var(--warn); font-weight: 700; }
-.tile .st { font-weight: 700; }
+.tile.st-danger .value b { color: var(--danger); }
 .tile .value .reading { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
@@ -642,3 +640,18 @@ header.top h1 { font-size: 1.5rem; }
 }
 .scanner-foot { padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); background: var(--brand); color: var(--text); text-align: center; }
 .scanner-foot p { font-weight: 700; }
+
+/* Llegenda dels llamps, discreta, a baix de tot de la pantalla (no just sota l'últim equip) */
+.app:has(> #menuView:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-bottom)); padding-bottom: 20px; }
+#menuView:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: auto; padding-top: 28px; color: var(--muted); font-size: 0.74rem; opacity: 0.75; }
+.legend > div { display: inline-flex; align-items: center; gap: 6px; }
+.legend .bolts { gap: 2px; }
+.legend .bolts svg { width: 9px; height: 13px; }
+.legend .bolts svg.on { stroke-width: 2; filter: none; }
+.legend .legend-colors { flex-basis: 100%; flex-wrap: wrap; gap: 4px 14px; }
+.legend-colors span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-colors i { width: 8px; height: 8px; border-radius: 50%; }
+.legend-colors .dot-ok { background: var(--accent); }
+.legend-colors .dot-stale { background: var(--warn); }
+.legend-colors .dot-low { background: var(--danger); }
