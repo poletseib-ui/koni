@@ -82,26 +82,32 @@ function boltCount(kv) {
 }
 
 const BOLT = '<path d="M13.5 1 3 13.5h6.5L8 23l11-13.5h-6.5z"/>';
-function boltIcons(on, stale, label) {
-  return `<span class="bolts ${stale ? "stale" : ""}" role="img" aria-label="${label}">${
-    [0, 1, 2].map((i) => `<svg viewBox="0 0 22 24" class="${i < on ? "on" : ""}">${BOLT}</svg>`).join("")}</span>`;
+// tone: "" (groc, dades al dia), "stale" (taronja, +24 h sense dades) o "low" (vermell, per sota de l'avís).
+function boltIcons(on, tone, label, total = 3) {
+  return `<span class="bolts ${tone}" role="img" aria-label="${label}">${
+    Array.from({ length: total }, (_, i) => `<svg viewBox="0 0 22 24" class="${i < on ? "on" : ""}">${BOLT}</svg>`).join("")}</span>`;
 }
-function bolts(reading) {
+// El vermell (per sota de l'avís) mana sobre el taronja, com a statusOf().
+function bolts(reading, device) {
   const on = boltCount(reading.kv);
+  const low = reading.kv < thresholdOf(device);
   const stale = isStale(reading);
-  return boltIcons(on, stale, `Tensió: ${on} de 3${stale ? ", sense dades des de fa més de 24 hores" : ""}`);
+  const notes = [low && "per sota de l'avís", stale && "sense dades des de fa més de 24 hores"].filter(Boolean);
+  return boltIcons(on, low ? "low" : stale ? "stale" : "", `Tensió: ${on} de 3${notes.length ? `, ${notes.join(", ")}` : ""}`);
 }
 
 // Llegenda discreta a sota de la llista d'equips: què vol dir cada llamp i cada color.
 function renderLegend() {
   $("legend").innerHTML = `
-    <div>${boltIcons(1, false, "1 llamp")} 0,5–3,3 kV</div>
-    <div>${boltIcons(2, false, "2 llamps")} 3,3–6,6 kV</div>
-    <div>${boltIcons(3, false, "3 llamps")} més de 6,6 kV</div>
-    <div class="legend-colors">
-      <span><i class="dot-ok"></i>dades al dia</span>
-      <span><i class="dot-stale"></i>fa més de 24 h sense dades</span>
-      <span><i class="dot-low"></i>xifra per sota de l'avís</span>
+    <div class="legend-row">
+      <span>${boltIcons(1, "", "1 llamp")} 0,5–3,3 kV</span>
+      <span>${boltIcons(2, "", "2 llamps")} 3,3–6,6 kV</span>
+      <span>${boltIcons(3, "", "3 llamps")} +6,6 kV</span>
+    </div>
+    <div class="legend-row">
+      <span>${boltIcons(1, "", "Groc", 1)} al dia</span>
+      <span>${boltIcons(1, "stale", "Taronja", 1)} +24 h sense dades</span>
+      <span>${boltIcons(1, "low", "Vermell", 1)} sota l'avís</span>
     </div>`;
 }
 
@@ -299,7 +305,7 @@ function tile(device) {
   }
   return `<button class="tile st-${status.key}" type="button" data-device-id="${device.id}">
       <span><strong>${name}</strong><span class="meta mono">${code}</span></span>
-      <span class="value"><span class="reading"><span><b>${fmt1(summary.kv)}</b><small>kV</small></span>${bolts(summary)}</span><span class="when">${relative(summary.time)}</span></span>
+      <span class="value"><span class="reading"><span><b>${fmt1(summary.kv)}</b><small>kV</small></span>${bolts(summary, device)}</span><span class="when">${relative(summary.time)}</span></span>
     </button>`;
 }
 
@@ -440,7 +446,7 @@ function renderDevice() {
   // Valor actual
   $("hero").className = `hero-metric ${status.key === "ok" ? "" : status.key}`;
   $("lastValue").textContent = fmt1(latest.kv);
-  $("heroBolts").innerHTML = bolts(latest);
+  $("heroBolts").innerHTML = bolts(latest, device);
   const ago = relative(latest.time);
   const signal = signalText(latest.rssi);
   $("lastTime").textContent = [ago === formatDateTime(latest.time) ? ago : `${formatDateTime(latest.time)} · ${ago}`,

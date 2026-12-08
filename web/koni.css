@@ -360,7 +360,6 @@ body { overscroll-behavior-y: contain; }
 .tile .value b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .tile .value small { margin-left: 2px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .tile .value .when { display: block; margin-top: 2px; color: var(--muted); font-size: 0.75rem; }
-.tile.st-danger .value b { color: var(--danger); }
 .tile .value .reading { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Indicador de tres llamps: quants n'hi ha d'encesos = tensió; taronja = fa més de 24 h sense dades */
@@ -376,6 +375,9 @@ body { overscroll-behavior-y: contain; }
   filter: drop-shadow(0 0 4px rgba(245, 197, 24, 0.6));
 }
 .bolts.stale svg.on { fill: var(--warn); stroke: rgba(255, 127, 17, 0.38); filter: drop-shadow(0 0 4px rgba(255, 127, 17, 0.55)); }
+/* Per sota de l'avís: vermell. Els apagats també es tenyeixen, perquè amb 0 kV (cap llamp encès) es vegi igualment */
+.bolts.low svg { fill: rgba(255, 122, 110, 0.3); }
+.bolts.low svg.on { fill: var(--danger); stroke: rgba(255, 122, 110, 0.38); filter: drop-shadow(0 0 4px rgba(255, 122, 110, 0.6)); }
 .hero-metric .bolts { gap: 7px; }
 .hero-metric .bolts svg { width: 22px; height: 32px; }
 
@@ -398,8 +400,6 @@ body { overscroll-behavior-y: contain; }
     var(--surface);
   overflow: hidden;
 }
-.hero-metric.danger { background: linear-gradient(180deg, rgba(120, 10, 0, 0.35), transparent 70%), var(--surface); }
-.hero-metric.warn { background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 70%), var(--surface); }
 .hero-metric .big {
   display: flex;
   align-items: baseline;
@@ -414,7 +414,6 @@ body { overscroll-behavior-y: contain; }
   font-variant-numeric: tabular-nums;
 }
 .hero-metric .big span { color: var(--muted); font-size: 1.6rem; font-weight: 800; }
-.hero-metric.danger .big b { color: var(--danger); }
 .hero-metric .when { color: var(--muted); font-size: 0.85rem; }
 
 /* Barra de tensió amb la marca de l'avís */
@@ -644,14 +643,9 @@ header.top h1 { font-size: 1.5rem; }
 /* Llegenda dels llamps, discreta, a baix de tot de la pantalla (no just sota l'últim equip) */
 .app:has(> #menuView:not([hidden])) { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-bottom)); padding-bottom: 20px; }
 #menuView:not([hidden]) { display: flex; flex-direction: column; flex: 1; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: auto; padding-top: 28px; color: var(--muted); font-size: 0.74rem; opacity: 0.75; }
-.legend > div { display: inline-flex; align-items: center; gap: 6px; }
+.legend { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 28px; color: var(--muted); font-size: 0.74rem; opacity: 0.75; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.legend-row > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .legend .bolts { gap: 2px; }
 .legend .bolts svg { width: 9px; height: 13px; }
 .legend .bolts svg.on { stroke-width: 2; filter: none; }
-.legend .legend-colors { flex-basis: 100%; flex-wrap: wrap; gap: 4px 14px; }
-.legend-colors span { display: inline-flex; align-items: center; gap: 5px; }
-.legend-colors i { width: 8px; height: 8px; border-radius: 50%; }
-.legend-colors .dot-ok { background: var(--accent); }
-.legend-colors .dot-stale { background: var(--warn); }
-.legend-colors .dot-low { background: var(--danger); }

@@ -1,8 +1,8 @@
 {
-  "version": "0.12.1",
-  "date": "2026-12-07",
+  "version": "0.12.2",
+  "date": "2026-12-08",
   "notes": [
-    "Pantalla més neta: ja no hi ha textos d'estat, només els llamps i els colors.",
-    "A baix de tot de la llista tens una petita llegenda del que vol dir cada llamp i cada color."
+    "Si la tensió és per sota del teu avís, els llamps es posen vermells. La xifra es veu sempre igual.",
+    "La llegenda de baix ara es llegeix sencera al mòbil."
   ]
 }
