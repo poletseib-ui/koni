@@ -205,11 +205,17 @@
         </details>
       </div>
 
-      <!-- Ubicació de l'equip -->
+      <!-- Lloc de l'equip i mapa a la mateixa targeta; l'avís a part -->
       <div class="section-title"><span class="label">Ubicació</span><span class="label" id="locWhen"></span></div>
       <section class="card">
-        <div class="map" id="deviceMap" hidden></div>
-        <p class="muted" id="locEmpty">Encara no has marcat on és aquest equip. Marca-ho quan hi siguis i el trobaràs fàcilment.</p>
+        <label for="siteNameInput" style="margin-top:0">Lloc de l'equip</label>
+        <div class="inline-form">
+          <input id="siteNameInput" type="text" maxlength="80" placeholder="Ex: Rasa nord">
+          <button class="small" id="saveSiteNameButton" type="button">Guardar</button>
+        </div>
+        <p class="changed" id="nameChanged"></p>
+        <div class="map" id="deviceMap" style="margin-top:12px" hidden></div>
+        <p class="muted" id="locEmpty" style="margin-top:12px">Encara no has marcat on és aquest equip. Marca-ho quan hi siguis i el trobaràs fàcilment.</p>
         <p class="muted small mono" id="locCoords" hidden></p>
         <p class="changed" id="locChanged"></p>
         <div class="button-row" style="margin-top:12px">
@@ -218,22 +224,16 @@
         </div>
       </section>
 
-      <div class="section-title"><span class="label">Ajustos de l'equip</span></div>
+      <div class="section-title"><span class="label">Avís</span></div>
       <section class="card">
-        <label for="siteNameInput">Ubicació (nom de l'equip)</label>
-        <div class="inline-form">
-          <input id="siteNameInput" type="text" maxlength="80" placeholder="Ex: Rasa nord">
-          <button class="small" id="saveSiteNameButton" type="button">Guardar</button>
-        </div>
-        <p class="changed" id="nameChanged"></p>
-        <label for="thresholdInput">Avisa'm si baixa de (kV)</label>
+        <label for="thresholdInput" style="margin-top:0">Avisa'm si baixa de (kV)</label>
         <div class="inline-form">
           <input id="thresholdInput" type="number" min="0" max="15" step="0.1" inputmode="decimal">
           <button class="small" id="saveThresholdButton" type="button">Guardar</button>
         </div>
         <p class="changed" id="thresholdChanged"></p>
         <p class="notice" id="nameHint" hidden>Posa el teu nom a <a href="#config">Configuració</a> perquè la família vegi qui fa els canvis.</p>
-        <p class="muted small" style="margin-top:12px">El nom i l'avís els veu tota la finca. El número de referència (<span class="mono" id="deviceCodeInline"></span>) és el que hi ha gravat a l'equip.</p>
+        <p class="muted small" style="margin-top:12px">El lloc, la ubicació i l'avís els veu tota la finca. El número de referència (<span class="mono" id="deviceCodeInline"></span>) és el que hi ha gravat a l'equip.</p>
       </section>
     </section>
 

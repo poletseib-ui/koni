@@ -1,8 +1,7 @@
 {
-  "version": "0.12.2",
-  "date": "2026-12-08",
+  "version": "0.12.3",
+  "date": "2026-12-10",
   "notes": [
-    "Si la tensió és per sota del teu avís, els llamps es posen vermells. La xifra es veu sempre igual.",
-    "La llegenda de baix ara es llegeix sencera al mòbil."
+    "A dins de cada equip, el lloc i el mapa ara van junts. L'avís té el seu espai a part."
   ]
 }
