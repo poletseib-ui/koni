@@ -7,6 +7,9 @@
 import { supabase, getSession, escapeHtml, appUrl, emailErrorText } from "./lib/supabase.js";
 import { registerServiceWorker, watchVersion, fetchVersion, PENDING_CLAIM_KEY } from "./lib/pwa.js";
 import { SUPPORT_WHATSAPP, EMAIL_LOGIN } from "./config.js";
+import {
+  pushStatus, enablePush, disablePush, syncPush, loadPrefs, savePrefs, askLater, askedRecently, DEFAULT_PREFS,
+} from "./lib/avisos.js";
 
 const DEFAULT_THRESHOLD_KV = 3.0;
 const STALE_HOURS = 24;         // sense lectures en aquest temps → llamps en taronja
@@ -29,6 +32,8 @@ const state = {
   dayReadings: [],
   latest: null,
   members: {},       // farmId -> llista de membres
+  push: null,        // avisos en aquest mòbil: on | off | denied | ios-install | unsupported
+  prefs: { ...DEFAULT_PREFS },
 };
 
 // ---------------------------------------------------------------------------
@@ -259,7 +264,7 @@ function renderMenu() {
   document.title = "KONI";
   showView("menuView");
 
-  $("farmList").innerHTML = accountReminder() + state.farms.map((farm) => {
+  $("farmList").innerHTML = accountReminder() + alertsReminder() + state.farms.map((farm) => {
     const devices = state.devices.filter((d) => d.farm_id === farm.id);
     const low = devices.filter((d) => statusOf(d, state.summaries[d.id]).key === "danger").length;
     return `
@@ -288,6 +293,29 @@ function accountReminder() {
     <strong>Guarda el teu correu</strong> per no perdre l'accés si canvies de mòbil o esborres l'app. Toca aquí.</a>`;
 }
 
+// Avís per activar els avisos al mòbil (fins que s'activin o es digui «Ara no»)
+function alertsReminder() {
+  if (state.push !== "off" || askedRecently()) return "";
+  return `<div class="notice" style="margin:0 0 16px">
+    <strong>Activa els avisos</strong> i et direm al mòbil quan baixi la tensió del fil.
+    <div class="button-row" style="margin-top:10px">
+      <button class="small" type="button" data-action="push-on">Activar</button>
+      <button class="small secondary" type="button" data-action="push-later">Ara no</button>
+    </div></div>`;
+}
+
+async function turnPushOn(button) {
+  if (button) button.disabled = true;
+  try {
+    state.push = await enablePush();
+  } catch {
+    toast("No s'han pogut activar els avisos");
+  }
+  if (button) button.disabled = false;
+  if (state.push === "on") toast("Avisos activats en aquest mòbil");
+  else if (state.push === "denied") toast("Has bloquejat els avisos al mòbil");
+}
+
 function tile(device) {
   const summary = state.summaries[device.id];
   const name = escapeHtml(deviceLabel(device));
@@ -309,7 +337,16 @@ function tile(device) {
     </button>`;
 }
 
-$("farmList").addEventListener("click", (e) => {
+$("farmList").addEventListener("click", async (e) => {
+  const action = e.target.closest("[data-action]")?.dataset.action;
+  if (action === "push-on") {
+    await turnPushOn(e.target.closest("button"));
+    return renderMenu();
+  }
+  if (action === "push-later") {
+    askLater();
+    return renderMenu();
+  }
   const tileEl = e.target.closest("[data-device-id]");
   if (tileEl) go(tileEl.dataset.deviceId);
 });
@@ -750,7 +787,11 @@ $("saveThresholdButton").addEventListener("click", async () => {
   markChanged(device, "threshold");
   $("thresholdInput").value = fmt1(rounded);
   renderDevice();
-  toast(`Avís a ${fmt1(rounded)} kV`);
+  // Canviar l'avís no envia cap notificació: si ja s'està per sota, ho diem ara.
+  const latest = state.latest;
+  toast(latest && latest.kv < rounded
+    ? `Avís a ${fmt1(rounded)} kV. Ara ja estàs per sota (${fmt1(latest.kv)} kV)`
+    : `Avís a ${fmt1(rounded)} kV`);
 });
 
 // ---------------------------------------------------------------------------
@@ -761,8 +802,14 @@ async function showConfig() {
   setTop({ title: "Configuració", back: true });
   document.title = "Configuració · KONI";
   showView("configView");
-  const lists = await Promise.all(state.farms.map((f) => supabase.rpc("farm_members_list", { p_farm_id: f.id })));
+  const [lists, prefs, push] = await Promise.all([
+    Promise.all(state.farms.map((f) => supabase.rpc("farm_members_list", { p_farm_id: f.id }))),
+    loadPrefs().catch(() => ({ ...DEFAULT_PREFS })),
+    pushStatus().catch(() => "unsupported"),
+  ]);
   state.farms.forEach((f, i) => (state.members[f.id] = lists[i].data ?? []));
+  state.prefs = prefs;
+  state.push = push;
   renderConfig();
 }
 
@@ -825,6 +872,9 @@ function renderConfig() {
   $("configView").innerHTML = `
     ${farmBlocks}
 
+    <div class="section-title"><span class="label">Avisos al mòbil</span></div>
+    <section class="card">${alertsSettings()}</section>
+
     <div class="section-title"><span class="label">Compte</span></div>
     <section class="card">
       ${user.email
@@ -852,12 +902,68 @@ function renderConfig() {
   fetchVersion().then((v) => v && ($("appVersion").textContent = `Versió ${v.version}`));
 }
 
+// Avisos: activar en aquest mòbil i triar quins (els 3 nivells de firmware/ESTRATEGIA.md)
+const PREF_TEXT = {
+  daily: ["Tensió a les 8:00 i a les 14:00", "Cada dia, la tensió de cada equip"],
+  change: ["Canvis de 2 kV o més", "Quan la tensió puja o baixa de cop"],
+  threshold: ["Tensió per sota de l'avís", "El valor d'avís que poses a cada equip"],
+};
+
+function alertsSettings() {
+  switch (state.push) {
+    case "on":
+      return `<p><strong>✓ Aquest mòbil rep els avisos</strong></p>
+        ${Object.entries(PREF_TEXT).map(([key, [title, meta]]) => `
+          <label class="check">
+            <input type="checkbox" data-pref="${key}" ${state.prefs[key] ? "checked" : ""}>
+            <span><strong>${title}</strong><span class="meta">${meta}</span></span>
+          </label>`).join("")}
+        <p class="muted small" style="margin-top:12px">Si un equip passa 2 dies sense enviar dades, t'avisarem sempre. Aquests ajustos valen per a tots els teus mòbils.</p>
+        <button class="small secondary" type="button" data-action="push-off" style="margin-top:8px">Deixar de rebre avisos en aquest mòbil</button>`;
+    case "off":
+      return `<p class="muted">Rep un avís al mòbil quan baixi la tensió del fil o canviï de cop.</p>
+        <button type="button" data-action="push-on">Activar els avisos</button>`;
+    case "denied":
+      return `<p class="muted">Has bloquejat els avisos de KONI. Per activar-los, ves als ajustos del mòbil (o del navegador), a Notificacions, i permet-los per a KONI.</p>`;
+    case "ios-install":
+      return `<p class="muted">A l'iPhone, els avisos només funcionen si KONI és a la pantalla d'inici: toca Compartir i «Afegir a la pantalla d'inici», i obre KONI des d'allà.</p>`;
+    default:
+      return `<p class="muted">Aquest navegador no pot rebre avisos. Obre KONI amb Chrome o instal·la l'app.</p>`;
+  }
+}
+
+$("configView").addEventListener("change", async (e) => {
+  const input = e.target.closest("[data-pref]");
+  if (!input) return;
+  const next = { ...state.prefs, [input.dataset.pref]: input.checked };
+  try {
+    await savePrefs(next);
+    state.prefs = next;
+    toast(input.checked ? "Avís activat" : "Avís desactivat");
+  } catch {
+    input.checked = !input.checked;
+    toast("No s'ha pogut guardar");
+  }
+});
+
 $("configView").addEventListener("click", async (e) => {
   const button = e.target.closest("[data-action]");
   if (!button) return;
   const { action, farm: farmId } = button.dataset;
 
   if (action === "open-device") return go(button.dataset.device);
+
+  if (action === "push-on") {
+    await turnPushOn(button);
+    return renderConfig();
+  }
+
+  if (action === "push-off") {
+    button.disabled = true;
+    state.push = await disablePush().catch(() => state.push);
+    toast("Aquest mòbil ja no rebrà avisos");
+    return renderConfig();
+  }
 
   if (action === "news") {
     const v = await fetchVersion();
@@ -1142,6 +1248,10 @@ setInterval(() => {
     await route();
     return;
   }
+
+  // Avisos: estat en aquest mòbil (per a l'avís de la pantalla principal) i subscripció al dia
+  state.push = await pushStatus().catch(() => "unsupported");
+  syncPush();
 
   // QR de l'etiqueta: ?equip=KONI-XXXXX obre aquell equip
   const params = new URLSearchParams(location.search);

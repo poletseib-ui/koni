@@ -85,6 +85,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .log { list-style: none; padding: 0; margin: 0; max-height: 220px; overflow: auto; font-size: .85rem; }
 .log li { padding: .25rem 0; border-bottom: 1px dashed var(--line); }
 .log li.error { color: var(--red); }
+.log li.alert { color: var(--green); font-weight: 600; }
 
 .qr { display: block; margin: .5rem auto; border: 1px solid var(--line); border-radius: 8px; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; margin: 0; }
@@ -92,3 +93,10 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .facts dd { margin: 0; font-weight: 600; }
 .move { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 .move label.inline { margin-top: .5rem; }
+.fw { margin-top: .4rem; border-top: 1px solid #3c5143; padding-top: .6rem; }
+.fw-row { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.fw-row select { width: auto; }
+.fw-state { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: .4rem 0; font-size: .9rem; }
+.fw-state dt { color: #9fb3a5; }
+.fw-state dd { margin: 0; font-family: ui-monospace, monospace; }
+.fw-note { color: #9fb3a5; margin: .4rem 0 0; }

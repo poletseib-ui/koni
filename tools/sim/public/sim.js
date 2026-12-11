@@ -16,7 +16,6 @@ let devices = [];
 let steps = [];
 let selected = location.hash.slice(1) || null;
 let autoTimer = null;
-let autoNextAt = 0;
 let refreshing = false;
 
 const fmtKv = (v) => (v === null || v === undefined ? "—" : `${Number(v).toLocaleString("ca-ES", { maximumFractionDigits: 1 })} kV`);
@@ -106,6 +105,7 @@ async function renderDetail(force = false) {
   $("dState").className = `pill ${color}`;
   $("deleteButton").hidden = !d.prep?.sim;
   $("ttgoCode").textContent = d.code;
+  if (fw.code !== d.code) fwReset(d);
 
   // Passos de preparació
   const prepSteps = d.prep?.steps ?? {};
@@ -246,58 +246,143 @@ document.querySelectorAll(".chip").forEach((b) =>
   }),
 );
 
+// Fa el mateix que el firmware (firmware/ESTRATEGIA.md):
+//   - mesura cada hora (rellotge simulat) i guarda la lectura;
+//   - envia a les 8:00 i les 14:00 (prog);
+//   - envia abans (extra) si canvia >= 2 kV respecte a l'últim enviat,
+//     o si l'últim enviat era >= llindar i ara és per sota;
+//   - el botó és un reinici manual: mesura i envia (boot).
+// El temps real de cada lectura es fa servir per a "a" (segons des de la mesura).
+
+const SEND_HOURS = [8, 14];
+const CHANGE_KV = 2;
+const DEFAULT_THRESHOLD_KV = 3; // el mateix que l'app
+
+const fw = { code: null, clock: null, pending: [], lastSent: null, threshold: null, retry: null };
+
+function fwReset(d) {
+  const now = new Date();
+  now.setMinutes(0, 0, 0);
+  fw.code = d?.code ?? null;
+  fw.clock = now;
+  fw.pending = [];
+  fw.retry = null;
+  fw.lastSent = d?.db?.last_kv === null || d?.db?.last_kv === undefined ? null : Number(d.db.last_kv);
+  fw.threshold = d?.db ? Number(d.db.threshold_kv ?? DEFAULT_THRESHOLD_KV) : null;
+  fwRender();
+}
+
+function fwRender() {
+  const c = fw.clock;
+  $("simClock").textContent = c
+    ? c.toLocaleString("ca-ES", { weekday: "short", hour: "2-digit", minute: "2-digit" })
+    : "—";
+  $("fwPending").textContent = fw.pending.length
+    ? `${fw.pending.length} (${fw.pending.map((p) => fmtKv(p.v)).join(", ")})`
+    : "0";
+  $("fwLastSent").textContent = fmtKv(fw.lastSent);
+  $("fwThreshold").textContent = fmtKv(fw.threshold);
+}
+
+function nextSeq(code) {
+  const key = `koni-sim-seq-${code}`;
+  const n = Number(localStorage.getItem(key) || 0) + 1;
+  localStorage.setItem(key, String(n));
+  return n;
+}
+
+function measure() {
+  const v = Number($("kvRange").value);
+  fw.pending.push({ n: nextSeq(fw.code), t: Date.now(), v, hour: fw.clock.getHours() });
+  return v;
+}
+
+// Quin motiu d'enviament hi ha després d'una mesura (null = cap)
+function reasonFor(v) {
+  if (SEND_HOURS.includes(fw.clock.getHours())) return "prog";
+  if (fw.lastSent === null) return null;
+  if (Math.abs(v - fw.lastSent) >= CHANGE_KV) return "extra";
+  if (fw.threshold !== null && fw.lastSent >= fw.threshold && v < fw.threshold) return "extra";
+  return null;
+}
+
 let sending = false;
-async function press(source = "botó") {
-  if (!selected || sending) return;
+async function send(reason, source) {
+  if (!fw.pending.length) return;
   sending = true;
   $("pressButton").disabled = true;
-  const v = Number($("kvRange").value);
+  const batch = fw.pending.slice();
+  const l = batch.map((p) => ({ n: p.n, a: Math.round((Date.now() - p.t) / 1000), v: p.v }));
   try {
-    setLed("amber", "Engegant i mesurant...");
-    await new Promise((r) => setTimeout(r, 1200));
-    setLed("amber", "Enviant...");
-    const result = await api(`devices/${selected}/reading`, {
+    setLed("amber", `Enviant ${l.length} lectures (${reason})...`);
+    const result = await api(`devices/${selected}/batch`, {
       method: "POST",
-      body: { v, b: Number($("battery").value), r: Number($("rssi").value) },
+      body: { l, m: reason, b: Number($("battery").value), r: Number($("rssi").value) },
     });
     if (result.status === 200) {
-      setLed("green", `Enviat ${fmtKv(v)}`);
-      log(`${source}: ${fmtKv(v)} enviat → HTTP 200`);
+      const resp = JSON.parse(result.response);
+      fw.pending = fw.pending.filter((p) => !batch.includes(p));
+      fw.retry = null;
+      fw.lastSent = batch[batch.length - 1].v;
+      if (resp.threshold_kv !== null && resp.threshold_kv !== undefined) fw.threshold = Number(resp.threshold_kv);
+      setLed("green", `Enviat (${reason})`);
+      log(`${source}: ${reason} · ${l.length} lectures (${batch.map((p) => fmtKv(p.v)).join(", ")}) → desades ${resp.saved}`
+        + ` · llindar ${fmtKv(resp.threshold_kv)} · pròxim programat en ${Math.round(resp.next_s / 60)} min reals`);
+      if (result.alert) log(`🔔 ${result.alert.title}: ${result.alert.body.replace(/\n/g, " · ")}`, "alert");
     } else {
       setLed("red", `Error HTTP ${result.status}`);
-      alertLog(`${source}: HTTP ${result.status} ${result.response}`);
+      fw.retry = reason;
+      alertLog(`${source}: HTTP ${result.status} ${result.response} (les lectures queden pendents)`);
     }
   } catch (err) {
+    fw.retry = reason;
     setLed("red", "Error");
-    alertLog(`${source}: ${err.message}`);
+    // Pàgina nova amb un servidor del simulador antic (sense /batch): cal reiniciar-lo
+    const hint = err.message === "Mètode no permès"
+      ? " · El servidor del simulador és antic: atura'l (Ctrl+C) i torna a fer node tools/sim/server.mjs"
+      : "";
+    alertLog(`${source}: ${err.message} (les lectures queden pendents)${hint}`);
   } finally {
     sending = false;
     $("pressButton").disabled = false;
     setTimeout(() => setLed("", "En repòs"), 4000);
+    fwRender();
     refresh();
   }
 }
+
+// Una hora del rellotge simulat: mesura i decideix si envia
+async function tick() {
+  if (!selected || sending) return;
+  if (fw.code !== selected) fwReset(devices.find((x) => x.code === selected));
+  fw.clock = new Date(fw.clock.getTime() + 3600_000);
+  const v = measure();
+  const reason = reasonFor(v) ?? fw.retry; // si l'últim enviament ha fallat, es torna a provar
+  fwRender();
+  if (reason) await send(reason, `${String(fw.clock.getHours()).padStart(2, "0")}:00`);
+  else log(`${String(fw.clock.getHours()).padStart(2, "0")}:00 · mesura ${fmtKv(v)} (es guarda)`);
+}
+
+async function press(source = "Botó") {
+  if (!selected || sending) return;
+  if (fw.code !== selected) fwReset(devices.find((x) => x.code === selected));
+  setLed("amber", "Engegant i mesurant...");
+  await new Promise((r) => setTimeout(r, 800));
+  measure();
+  await send("boot", source);
+}
 $("pressButton").addEventListener("click", () => press("Botó"));
+$("stepHour").addEventListener("click", tick);
 
 function stopAuto() {
   clearInterval(autoTimer);
   autoTimer = null;
   $("autoToggle").checked = false;
-  $("autoNext").textContent = "";
 }
 
 function startAuto() {
   clearInterval(autoTimer);
-  const every = Number($("autoEvery").value) * 1000;
-  autoNextAt = Date.now() + every;
-  autoTimer = setInterval(() => {
-    const left = Math.max(0, Math.round((autoNextAt - Date.now()) / 1000));
-    $("autoNext").textContent = `pròxima en ${left} s`;
-    if (Date.now() >= autoNextAt) {
-      autoNextAt = Date.now() + every;
-      press("Automàtic");
-    }
-  }, 1000);
+  autoTimer = setInterval(tick, Number($("autoEvery").value) * 1000);
 }
 
 $("autoToggle").addEventListener("change", () => ($("autoToggle").checked ? startAuto() : stopAuto()));

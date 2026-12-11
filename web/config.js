@@ -11,3 +11,6 @@ export const SUPPORT_WHATSAPP = "";
 // i la plantilla supabase/templates/entrar.html. Mentre sigui false, la recuperació
 // es fa amb una invitació de la família o un enllaç de KONI (tools/admin/recuperar.mjs).
 export const EMAIL_LOGIN = false;
+
+// Clau pública dels avisos (Web Push, VAPID). La privada és un secret de Supabase.
+export const VAPID_PUBLIC_KEY = "BGgs05tdD-0S8T3Cyxo4jqMnt1q8fT2F_OyeAdfWE-zqNPw0Lw3qJT2DyHptfsbfHRUgB0jMWO3FhuK09dWunco";

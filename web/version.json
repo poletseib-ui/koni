@@ -1,7 +1,9 @@
 {
-  "version": "0.12.3",
-  "date": "2026-12-10",
+  "version": "0.13.0",
+  "date": "2026-12-11",
   "notes": [
-    "A dins de cada equip, el lloc i el mapa ara van junts. L'avís té el seu espai a part."
+    "KONI ara t'avisa al mòbil: quan la tensió baixa de l'avís, quan canvia 2 kV o més i cada dia a les 8:00 i a les 14:00.",
+    "Activa'ls a Configuració, a «Avisos al mòbil». Hi pots triar quins vols rebre.",
+    "Si canvies l'avís d'un equip i la tensió ja és més baixa, t'ho diem."
   ]
 }

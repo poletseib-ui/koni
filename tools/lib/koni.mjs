@@ -33,11 +33,17 @@ export function runSqlFile(file) {
       { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
         if (err) return reject(new Error(stderr?.trim() || err.message));
+        let out;
         try {
-          resolve(JSON.parse(stdout).rows ?? []);
+          out = JSON.parse(stdout);
         } catch {
-          reject(new Error("Resposta inesperada de la CLI de Supabase"));
+          return reject(new Error("Resposta inesperada de la CLI de Supabase"));
         }
+        // Segons la versió, la CLI retorna les files soles ([...]) o dins de {rows: [...]}.
+        // També pot acabar bé però retornar un error en JSON (p. ex. sense sessió iniciada).
+        if (Array.isArray(out)) return resolve(out);
+        if (Array.isArray(out?.rows)) return resolve(out.rows);
+        reject(new Error(`CLI de Supabase: ${out?.error?.message ?? "resposta sense files"}`));
       },
     );
   });
@@ -99,6 +105,20 @@ export function altaUrl(code, base = PUBLIC_BASE) {
 /** Envia una lectura a la funció ingest amb la clau de l'equip. */
 export async function sendReading(code, { v, b = 3.95, r = -85, fw = "simulador-0.1" }) {
   const body = { v, b, r, fw };
+  const res = await fetch(INGEST_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Token": readDeviceEnv(code).KONI_DEVICE_TOKEN },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, sent: body, response: await res.text() };
+}
+
+/**
+ * Envia un lot de lectures (format v2, com el firmware nou: firmware/ESTRATEGIA.md).
+ * l = [{n, a, v}], m = prog | extra | boot
+ */
+export async function sendBatch(code, { l, m, b = 3.95, r = -85, fw = "simulador-0.3" }) {
+  const body = { l, m, b, r, fw };
   const res = await fetch(INGEST_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Device-Token": readDeviceEnv(code).KONI_DEVICE_TOKEN },

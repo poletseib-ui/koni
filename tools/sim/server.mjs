@@ -17,10 +17,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, normalize, extname, sep } from "node:path";
 import {
   ROOT, DEVICES_DIR, PUBLIC_BASE, LOCAL_BASE,
-  isCode, hasDeviceEnv, readDeviceEnv, createDevice, altaUrl, sendReading, runSql,
+  isCode, hasDeviceEnv, readDeviceEnv, createDevice, altaUrl, sendReading, sendBatch, runSql,
 } from "../lib/koni.mjs";
 
-const PORT = 5500;
+const PORT = Number(process.env.PORT) || 5500;
 const WEB = normalize(join(ROOT, "web"));
 const SIM = normalize(join(ROOT, "tools", "sim", "public"));
 const TYPES = {
@@ -61,8 +61,8 @@ select d.code, d.name, d.farm_id, f.name as farm_name, d.claimed_at, d.last_seen
 from public.devices d
 left join public.farms f on f.id = d.farm_id
 left join lateral (
-  select voltage_kv, received_at from public.readings r
-  where r.device_id = d.id order by r.received_at desc limit 1
+  select voltage_kv, measured_at as received_at from public.readings r
+  where r.device_id = d.id order by r.measured_at desc limit 1
 ) lr on true
 order by d.created_at;`;
 
@@ -205,6 +205,31 @@ async function api(req, res, url) {
     if (result.status === 200 && prep.sim && !prep.steps.banc) {
       prep.steps.banc = new Date().toISOString();
       await writePrep(code, prep);
+    }
+    return json(200, result);
+  }
+
+  // POST /api/devices/:code/batch {l, m, b, r}  -> el TTGO virtual envia un lot (format v2)
+  if (action === "batch" && req.method === "POST") {
+    if (!prep.steps?.token && prep.sim) {
+      return json(409, { error: "El TTGO encara no té el token carregat (pas 2)." });
+    }
+    if (!Array.isArray(body.l) || !body.l.length) return json(400, { error: "Cap lectura" });
+    const result = await sendBatch(code, {
+      l: body.l,
+      m: body.m,
+      b: Number.isFinite(Number(body.b)) ? Number(body.b) : 3.95,
+      r: Number.isFinite(Number(body.r)) ? Math.round(Number(body.r)) : -85,
+    });
+    if (result.status === 200 && prep.sim && !prep.steps.banc) {
+      prep.steps.banc = new Date().toISOString();
+      await writePrep(code, prep);
+    }
+    // Per veure al registre l'avís que ha generat el servidor (el push és un pas posterior)
+    if (result.status === 200) {
+      const [alert] = await runSql(`select a.title, a.body from public.alerts a join public.devices d on d.id = a.device_id
+        where d.code = '${code}' and a.created_at > now() - interval '30 seconds' order by a.id desc limit 1;`);
+      if (alert?.body) result.alert = alert;
     }
     return json(200, result);
   }

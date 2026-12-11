@@ -501,6 +501,13 @@
       "verify_jwt": false,
       "import_map": "./functions/ingest/deno.json",
       "entrypoint": "./functions/ingest/index.ts"
+    },
+    "avisos": {
+      "enabled": true,
+      // La crida pg_cron cada hora; és idempotent i no necessita clau.
+      "verify_jwt": false,
+      "import_map": "./functions/avisos/deno.json",
+      "entrypoint": "./functions/avisos/index.ts"
     }
   }
 }
