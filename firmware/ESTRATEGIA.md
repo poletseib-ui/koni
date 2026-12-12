@@ -19,7 +19,16 @@ Acordat l'11/12/2026. És la base del firmware nou i dels avisos del servidor.
 
 ## Els 3 nivells d'avís
 
-Tots tres estan **activats per defecte**. Cada persona els pot desactivar al seu mòbil des de l'app. Valen per a tots els equips de les seves finques.
+Tots tres estan **activats per defecte**. Cada persona els tria **equip per equip**, a la targeta «Avís» de cada equip (on hi ha el valor d'avís). Allà també s'activen els avisos al mòbil.
+
+Textos (curts: l'únic número important, la tensió d'ara, va al títol):
+
+| Avís | Títol | Text |
+|---|---|---|
+| Llindar | 🚨 Prat de baix · 2,8 kV | Per sota de l'avís. Revisa el fil. |
+| Canvi | Prat de baix · 2,8 kV ↓ | Ha baixat 2,4 kV |
+| Diari | Prat de baix · 5,2 kV | Lectura de les 8:00 |
+| Sense dades | Prat de baix · sense dades | Fa 2 dies que no rebem res. Mira la cobertura i la bateria. |
 
 Desactivar un avís només vol dir que aquella persona no rep la notificació. L'equip envia igualment les dades, perquè s'han de veure a l'app i la resta de membres potser sí que volen l'avís.
 

@@ -1,6 +1,6 @@
 // KONI · Avisos al mòbil (notificacions push). Estratègia: firmware/ESTRATEGIA.md
 // Cada mòbil que els activa desa la seva subscripció a Supabase. Quins avisos vol rebre
-// cada persona (diari, canvis de 2 kV, llindar) es desa per persona, no per mòbil.
+// cada persona (diari, canvis de 2 kV, llindar) es tria equip per equip.
 
 import { supabase } from "./supabase.js";
 import { isIos, isStandalone } from "./pwa.js";
@@ -82,14 +82,17 @@ export async function syncPush() {
   if (sub) await saveSubscription(sub).catch(() => {});
 }
 
-export async function loadPrefs() {
-  const { data } = await supabase.from("notification_prefs").select("daily, change, threshold").maybeSingle();
+/** Quins avisos d'aquest equip vol rebre la persona (sense fila = tots). */
+export async function loadDevicePrefs(deviceId) {
+  const { data, error } = await supabase.from("device_alert_prefs")
+    .select("daily, change, threshold").eq("device_id", deviceId).maybeSingle();
+  if (error) throw error;
   return { ...DEFAULT_PREFS, ...(data ?? {}) };
 }
 
-export async function savePrefs(prefs) {
-  const { error } = await supabase.rpc("set_notification_prefs", {
-    p_daily: prefs.daily, p_change: prefs.change, p_threshold: prefs.threshold,
+export async function saveDevicePrefs(deviceId, prefs) {
+  const { error } = await supabase.rpc("set_device_alert_prefs", {
+    p_device_id: deviceId, p_daily: prefs.daily, p_change: prefs.change, p_threshold: prefs.threshold,
   });
   if (error) throw error;
 }

@@ -86,15 +86,6 @@ function when(at: Date, now: Date): string {
   return `el ${dm} a ${clock}`;
 }
 
-// "des de les 8:00", "des de l'1:00", "des d'ahir a les 14:00", "des del 9/12 a les 14:00"
-function since(at: Date, now: Date): string {
-  const w = when(at, now);
-  if (w.startsWith("l'")) return `des de ${w}`;
-  if (w.startsWith("ahir")) return `des d'${w}`;
-  if (w.startsWith("el ")) return `des d${w}`;
-  return `des de ${w}`;
-}
-
 type Alert = {
   device_code: string;
   device_name: string | null;
@@ -107,22 +98,37 @@ type Alert = {
   event_at: string;
 };
 
+// "de les 8:00", "de l'1:00", "d'ahir a les 14:00", "del 9/12 a les 14:00"
+function of(at: Date, now: Date): string {
+  const w = when(at, now);
+  if (w.startsWith("ahir")) return `d'${w}`;
+  if (w.startsWith("el ")) return `d${w}`;
+  return `de ${w}`;
+}
+
+// Text curt: l'únic número important (la tensió d'ara) va al títol; a sota, què ha passat.
+//   llindar   "🚨 Prat de baix · 2,8 kV"    "Per sota de l'avís. Revisa el fil."
+//   canvi     "Prat de baix · 2,8 kV ↓"     "Ha baixat 2,4 kV"
+//   diari     "Prat de baix · 5,2 kV"       "Lectura de les 8:00"
 export function alertText(a: Alert, now = new Date()): { title: string; body: string } {
-  const title = a.device_name?.trim() || a.device_code;
-  const at = new Date(a.event_at);
-  const lines: string[] = [];
+  const name = a.device_name?.trim() || a.device_code;
+  const value = kv(a.event_kv);
+  const change = a.change_kv !== null && a.ref_at ? Number(a.change_kv) : null;
+
   if (a.crossed) {
-    lines.push(`⚠️ Per sota de l'avís de ${kv(a.threshold_kv)}: ara ${kv(a.event_kv)}`);
+    return { title: `🚨 ${name} · ${value}`, body: "Per sota de l'avís. Revisa el fil." };
   }
-  if (a.change_kv !== null && a.ref_at) {
-    const dir = a.change_kv < 0 ? "baixat" : "pujat";
-    lines.push(`La tensió ha ${dir} ${kv(Math.abs(a.change_kv))} ${since(new Date(a.ref_at), now)}` +
-      (a.crossed ? "" : ` (ara ${kv(a.event_kv)})`));
+  if (change !== null) {
+    return {
+      title: `${name} · ${value} ${change < 0 ? "↓" : "↑"}`,
+      body: `Ha ${change < 0 ? "baixat" : "pujat"} ${kv(Math.abs(change))}`,
+    };
   }
-  if (a.is_daily && lines.length === 0) {
-    lines.push(`Tensió a ${when(at, now)}: ${kv(a.event_kv)}`);
-  }
-  return { title, body: lines.join("\n") };
+  const below = Number(a.event_kv) < Number(a.threshold_kv);
+  return {
+    title: `${name} · ${value}`,
+    body: `Lectura ${of(new Date(a.event_at), now)}${below ? " · per sota de l'avís" : ""}`,
+  };
 }
 
 // --- Funció ---------------------------------------------------------------

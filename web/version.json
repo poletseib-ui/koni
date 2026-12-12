@@ -1,9 +1,9 @@
 {
-  "version": "0.13.0",
-  "date": "2026-12-11",
+  "version": "0.14.0",
+  "date": "2026-12-12",
   "notes": [
-    "KONI ara t'avisa al mòbil: quan la tensió baixa de l'avís, quan canvia 2 kV o més i cada dia a les 8:00 i a les 14:00.",
-    "Activa'ls a Configuració, a «Avisos al mòbil». Hi pots triar quins vols rebre.",
-    "Si canvies l'avís d'un equip i la tensió ja és més baixa, t'ho diem."
+    "Ara tries els avisos equip per equip: els trobaràs a cada equip, a sota del valor d'avís.",
+    "Els avisos són més curts: el títol porta la tensió d'ara.",
+    "Si la tensió baixa de l'avís, l'avís surt amb 🚨 perquè no se't passi."
   ]
 }
