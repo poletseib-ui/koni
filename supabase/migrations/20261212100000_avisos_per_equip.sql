@@ -2,7 +2,7 @@
 -- KONI · Avisos per persona i per equip
 -- Cada persona tria, equip per equip, quins avisos vol rebre (diari,
 -- canvis de 2 kV, llindar). Ho fa a la targeta «Avís» de cada equip.
--- Substitueix public.notification_prefs (per persona, per a tots els equips; vegeu el final).
+-- Substitueix public.notification_prefs (per persona, per a tots els equips).
 -- L'avís de 2 dies sense dades el reben sempre tots els que tenen avisos.
 -- També escurça els textos de l'avís "sense dades".
 -- =====================================================================
@@ -96,5 +96,5 @@ begin
 end;
 $$;
 
--- public.notification_prefs (per persona) ja no compta per enviar avisos. No s'esborra encara:
--- l'app 0.13.0 publicada la fa servir a Configuració. S'esborrarà quan es publiqui la 0.14.
+-- public.notification_prefs (per persona) ja no compta per enviar avisos.
+-- S'esborra a 20261212120000_esborrar_notification_prefs.sql.

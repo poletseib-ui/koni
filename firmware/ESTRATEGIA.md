@@ -25,7 +25,7 @@ Textos (curts: l'únic número important, la tensió d'ara, va al títol):
 
 | Avís | Títol | Text |
 |---|---|---|
-| Llindar | 🚨 Prat de baix · 2,8 kV | Per sota de l'avís. Revisa el fil. |
+| Llindar | 🚨🚨 Prat de baix · 2,8 kV 🚨🚨 | Per sota de l'avís. Revisa el fil. |
 | Canvi | Prat de baix · 2,8 kV ↓ | Ha baixat 2,4 kV |
 | Diari | Prat de baix · 5,2 kV | Lectura de les 8:00 |
 | Sense dades | Prat de baix · sense dades | Fa 2 dies que no rebem res. Mira la cobertura i la bateria. |

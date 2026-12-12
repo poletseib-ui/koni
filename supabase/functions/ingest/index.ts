@@ -107,7 +107,7 @@ function of(at: Date, now: Date): string {
 }
 
 // Text curt: l'únic número important (la tensió d'ara) va al títol; a sota, què ha passat.
-//   llindar   "🚨 Prat de baix · 2,8 kV"    "Per sota de l'avís. Revisa el fil."
+//   llindar   "🚨🚨 Prat de baix · 2,8 kV 🚨🚨"   "Per sota de l'avís. Revisa el fil."
 //   canvi     "Prat de baix · 2,8 kV ↓"     "Ha baixat 2,4 kV"
 //   diari     "Prat de baix · 5,2 kV"       "Lectura de les 8:00"
 export function alertText(a: Alert, now = new Date()): { title: string; body: string } {
@@ -116,7 +116,7 @@ export function alertText(a: Alert, now = new Date()): { title: string; body: st
   const change = a.change_kv !== null && a.ref_at ? Number(a.change_kv) : null;
 
   if (a.crossed) {
-    return { title: `🚨 ${name} · ${value}`, body: "Per sota de l'avís. Revisa el fil." };
+    return { title: `🚨🚨 ${name} · ${value} 🚨🚨`, body: "Per sota de l'avís. Revisa el fil." };
   }
   if (change !== null) {
     return {
