@@ -11,8 +11,9 @@
 //
 // Requereix haver fet `npx.cmd supabase login` i `supabase link`.
 
+import { join } from "node:path";
 import { createDevice, DEVICES_DIR } from "./lib/koni.mjs";
 
 const code = await createDevice();
 console.log(`Equip creat: ${code}`);
-console.log(`Secrets desats a: ${DEVICES_DIR}\${code}.env`);
+console.log(`Secrets desats a: ${join(DEVICES_DIR, `${code}.env`)}`);

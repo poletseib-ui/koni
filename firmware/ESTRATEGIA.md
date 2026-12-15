@@ -120,6 +120,6 @@ Resposta 200:
 
 ## Pendent
 
-- El firmware, un altre dia. Abans es prova tot amb el TTGO virtual del simulador.
+- Firmware 1.0.0 a `firmware/koni/` (es carrega amb `tools/carregar.ps1`). Falta provar-lo 24 h i després al fil amb els equips del cosí.
 - Com es veuen les notificacions al mòbil i els textos definitius: ho mirarem durant les proves.
 - Mesurar el consum real amb el TTGO. Si no surt a compte, es revisa la freqüència de mesura.

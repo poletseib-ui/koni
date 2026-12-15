@@ -36,13 +36,14 @@ Monitor de tensió del pastor elèctric. Equip LILYGO T-A7670E (ESP32 + mòdem 4
   - Mapa amb Leaflet (ortofoto de l'ICGC a Catalunya, OSM a la resta).
   - La bateria de l'equip **no** es mostra: la placa solar en falseja la lectura.
 
-## Firmware (pròxima fase)
+## Firmware
 
-- Anirà a `firmware/` en aquest repo. Els secrets (token de l'equip) en un fitxer ignorat per git, mai al codi.
-- **Només mòbil, sense codi WiFi.** Les proves es fan amb la SIM del mòbil d'en Pol (abans cal treure-li el PIN); més endavant, 1NCE (APN `iot.1nce.net`). L'APN i el PIN han de ser configurables.
-- Contracte d'enviament: funció `ingest` de Supabase, documentada a la capçalera de `supabase/functions/ingest/index.ts`.
-  - `POST` amb capçalera `X-Device-Token` (64 hex) i cos JSON `{"v": kV, "r": RSSI dBm, "fw": "x.y.z"}` (`b` opcional).
-  - L'hora la posa el servidor, que respon `server_time`.
+- `firmware/koni/koni.ino` (Arduino, ESP32 core 3.x, FQBN `esp32:esp32:esp32`). Fa el que diu `firmware/ESTRATEGIA.md`: mesura cada hora, envia a les 8:00 i a les 14:00 i fora d'hora pels nivells 2 i 3.
+- **Només mòbil, sense codi WiFi.** Mòdem A7670E amb ordres AT i el client HTTP(S) del mòdem. El mateix firmware per a tots els equips.
+- Token, APN i PIN **no són al codi**: els carrega `tools\carregar.ps1 KONI-XXXXX` per USB a la NVS, i es guarden a `tools/devices/KONI-XXXXX.env`. L'APN i el PIN els escriu en Pol. Si el PIN falla, el firmware no el torna a provar fins que se'n carregui un de nou.
+- `carregar.ps1` compila amb l'`arduino-cli` de l'Arduino IDE, carrega, configura i fa la prova de banc. Opcions: `-NomesConfig`, `-CanviarSim`, `-Monitor`.
+- Contracte: `ingest` v2, documentat a la capçalera de `supabase/functions/ingest/index.ts`.
+- Pendent: validar el certificat del servidor (ara TLS sense comprovar-lo) i mesurar el consum real.
 
 ## Pendents de l'app (esperant en Pol)
 
