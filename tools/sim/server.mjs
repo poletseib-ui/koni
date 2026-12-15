@@ -55,6 +55,7 @@ function localCodes() {
 
 const LIST_SQL = `
 select d.code, d.name, d.farm_id, f.name as farm_name, d.claimed_at, d.last_seen_at, d.fw_version, d.threshold_kv,
+       d.blocked_at, (select b.reason from private.device_blocks b where b.device_id = d.id) as block_reason,
        lr.voltage_kv as last_kv, lr.received_at as last_at,
        (select count(*) from public.readings r2 where r2.device_id = d.id) as n_readings,
        (select count(*) from public.farm_members fm where fm.farm_id = d.farm_id) as n_members
@@ -115,6 +116,53 @@ delete from auth.users where id in (select user_id from t_users)
 commit;
 select count(*) as remaining from public.devices where code = '${code}';`;
 
+// Tauler: l'estat de tots els equips i els últims avisos, en una sola consulta (la CLI és lenta).
+const DASHBOARD_SQL = `
+select
+  (select coalesce(json_agg(x order by x.created_at), '[]') from (
+     select d.code, d.name, f.name as farm_name, d.created_at, d.claimed_at, d.last_seen_at, d.fw_version,
+            d.threshold_kv, d.blocked_at, b.reason as block_reason,
+            lr.voltage_kv as last_kv, lr.rssi as last_rssi, lr.measured_at as last_at,
+            (select count(*) from public.readings r where r.device_id = d.id
+               and r.received_at > now() - interval '24 hours') as n24,
+            (select count(*) from public.readings r where r.device_id = d.id
+               and r.received_at > now() - interval '7 days') as n7d,
+            (select count(*) from public.farm_members m where m.farm_id = d.farm_id) as n_members,
+            (select count(distinct s.user_id) from public.push_subscriptions s
+               join public.farm_members m on m.user_id = s.user_id where m.farm_id = d.farm_id) as n_push,
+            (select count(*) from public.alerts a where a.device_id = d.id
+               and a.created_at > now() - interval '7 days') as alerts7d,
+            (select count(*) from public.alerts a where a.device_id = d.id and a.pushed_at is null
+               and a.created_at between now() - interval '7 days' and now() - interval '1 hour') as unsent
+     from public.devices d
+     left join public.farms f on f.id = d.farm_id
+     left join private.device_blocks b on b.device_id = d.id
+     left join lateral (
+       select voltage_kv, rssi, measured_at from public.readings r
+       where r.device_id = d.id order by r.measured_at desc limit 1
+     ) lr on true
+  ) x) as devices,
+  (select coalesce(json_agg(y order by y.created_at desc), '[]') from (
+     select d.code, a.reason, a.title, a.created_at, a.pushed_at
+     from public.alerts a join public.devices d on d.id = a.device_id
+     order by a.id desc limit 30
+  ) y) as alerts,
+  now() as server_time;`;
+
+// Bloqueja o desbloqueja un equip (impagament o incidència). Les lectures es continuen desant,
+// però la finca no les veu ni rep avisos (migració bloquejar_equips). El motiu només el veus tu.
+const sqlText = (t) => `'${String(t).replace(/\0/g, "").replace(/'/g, "''")}'`;
+const blockSql = (code, blocked, reason) => `
+begin;
+update public.devices set blocked_at = ${blocked ? "coalesce(blocked_at, now())" : "null"} where code = '${code}';
+${blocked
+    ? `insert into private.device_blocks (device_id, reason)
+  select id, ${reason ? sqlText(reason) : "null"} from public.devices where code = '${code}'
+  on conflict (device_id) do update set reason = excluded.reason;`
+    : `delete from private.device_blocks where device_id = (select id from public.devices where code = '${code}');`}
+commit;
+select blocked_at from public.devices where code = '${code}';`;
+
 // --- API -------------------------------------------------------------------
 
 async function listDevices() {
@@ -143,6 +191,12 @@ async function api(req, res, url) {
   // GET /api/farms  -> totes les finques (per moure equips)
   if (parts[1] === "farms" && !parts[2] && req.method === "GET") return json(200, { farms: await runSql(FARMS_SQL) });
 
+  // GET /api/dashboard  -> estat de tots els equips (pestanya Tauler)
+  if (parts[1] === "dashboard" && req.method === "GET") {
+    const [row] = await runSql(DASHBOARD_SQL);
+    return json(200, row);
+  }
+
   if (parts[1] !== "devices") return json(404, { error: "No trobat" });
 
   // POST /api/devices/:code/move {farmId, dropEmpty}  -> qualsevol equip de Supabase, no cal tenir-lo en aquest ordinador
@@ -154,6 +208,18 @@ async function api(req, res, url) {
     if (!row) return json(404, { error: "Aquest equip no és a Supabase" });
     if (row.farm_id !== body.farmId) return json(409, { error: "No s'ha pogut moure (la finca de destí no existeix?)" });
     return json(200, { ok: true, farm_name: row.farm_name });
+  }
+
+  // POST /api/devices/:code/block {blocked, reason}  -> qualsevol equip de Supabase
+  if (action === "block" && req.method === "POST") {
+    const body = await readJson(req);
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    const blocked = body.blocked === true;
+    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 200) : "";
+    const [row] = await runSql(blockSql(code, blocked, reason));
+    if (!row) return json(404, { error: "Aquest equip no és a Supabase" });
+    if (!!row.blocked_at !== blocked) return json(500, { error: "No s'ha pogut canviar el bloqueig" });
+    return json(200, { ok: true, blocked_at: row.blocked_at });
   }
 
   // GET /api/devices

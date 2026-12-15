@@ -40,6 +40,7 @@ const tracked = (d) => !!(d.prep?.sim || d.prep?.ttgo);
 
 function stateOf(d) {
   if (!d.db) return ["No és a Supabase", "grey"];
+  if (d.db.blocked_at) return ["Bloquejat", "red"];
   if (d.db.claimed_at) return ["Donat d'alta", "green"];
   if (tracked(d) && steps.every((s) => d.prep.steps?.[s])) return ["Preparat", "blue"];
   if (tracked(d)) return ["Preparant", "amber"];
@@ -120,6 +121,13 @@ async function renderDetail(force = false) {
   $("dState").textContent = label;
   $("dState").className = `pill ${color}`;
   $("deleteButton").hidden = !d.prep?.sim;
+  $("blockButton").hidden = !d.db;
+  $("blockButton").textContent = d.db?.blocked_at ? "Desbloquejar equip" : "Bloquejar equip";
+  $("blockNote").hidden = !d.db?.blocked_at;
+  $("blockNote").textContent = d.db?.blocked_at
+    ? `Bloquejat des de ${fmtWhen(d.db.blocked_at)}${d.db.block_reason ? ` · ${d.db.block_reason}` : ""}. `
+      + "Les lectures es desen, però la finca no les veu ni rep avisos."
+    : "";
   $("ttgoCode").textContent = d.code;
   if (fw.code !== d.code) fwReset(d);
 
@@ -258,6 +266,205 @@ $("moveButton").addEventListener("click", async () => {
   } finally {
     $("moveButton").disabled = false;
   }
+});
+
+// --- Bloquejar un equip (impagament o incidència) -------------------------------------
+
+async function toggleBlock(code, blockedNow) {
+  let body;
+  if (blockedNow) {
+    if (!confirm(`Desbloquejar ${code}?\n\nLa finca tornarà a veure les lectures (també les d'aquests dies) i a rebre avisos.`)) return false;
+    body = { blocked: false };
+  } else {
+    const reason = prompt(`Bloquejar ${code}\n\nL'equip continuarà enviant i es desaran les lectures, però la finca no les veurà `
+      + "ni rebrà avisos: veurà «Equip desactivat, parla amb KONI».\n\nMotiu (només el veus tu):", "Impagament");
+    if (reason === null) return false;
+    body = { blocked: true, reason };
+  }
+  await api(`devices/${code}/block`, { method: "POST", body });
+  return true;
+}
+
+$("blockButton").addEventListener("click", async () => {
+  const d = devices.find((x) => x.code === selected);
+  if (!d?.db) return;
+  $("blockButton").disabled = true;
+  try {
+    if (await toggleBlock(d.code, !!d.db.blocked_at)) {
+      log(d.db.blocked_at ? "Equip desbloquejat." : "Equip bloquejat.");
+      dash = null;
+      await refresh();
+    }
+  } catch (err) {
+    alertLog(err.message);
+  } finally {
+    $("blockButton").disabled = false;
+  }
+});
+
+// --- Tauler: com van tots els equips -------------------------------------------------
+
+let dash = null;          // última resposta de /api/dashboard
+let dashFilter = "incid";
+let dashLoading = false;
+
+const hoursSince = (iso, now) => (iso ? (now - new Date(iso)) / 3600_000 : Infinity);
+const ago = (h) => (h < 1 ? "fa menys d'1 h" : h < 48 ? `fa ${Math.round(h)} h` : `fa ${Math.round(h / 24)} dies`);
+const fwNum = (v) => (/^\d+\.\d+\.\d+$/.test(v ?? "") ? v.split(".").map(Number) : null);
+const fwNewer = (a, b) => { for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+
+// Què passa amb un equip: llista d'incidències amb el nivell (error, warn, info)
+function issuesOf(d, now, latestFw) {
+  const out = [];
+  const add = (level, text) => out.push({ level, text });
+  if (d.blocked_at) add("blocked", `Bloquejat ${ago(hoursSince(d.blocked_at, now))}${d.block_reason ? ` · ${d.block_reason}` : ""}`);
+  if (!d.claimed_at) {
+    add("stock", "Sense alta (a l'estoc o en camí)");
+    return out;
+  }
+  const sinceClaim = hoursSince(d.claimed_at, now);
+  const neverSent = !d.last_at || new Date(d.last_at) < new Date(d.claimed_at);
+  if (neverSent) {
+    add(sinceClaim > 24 ? "error" : "warn", `Donat d'alta ${ago(sinceClaim)} i encara no ha enviat cap lectura`);
+  } else {
+    const h = hoursSince(d.last_seen_at ?? d.last_at, now);
+    if (h > 48) add("error", `Sense dades ${ago(h)}`);
+    else if (h > 24) add("warn", `Sense dades ${ago(h)}`);
+    const kv = Number(d.last_kv);
+    const threshold = Number(d.threshold_kv ?? DEFAULT_THRESHOLD_KV);
+    if (kv < 0.5) add("warn", `Fil sense tensió (${fmtKv(kv)})`);
+    else if (kv < threshold) add("warn", `Tensió baixa: ${fmtKv(kv)} (avís ${fmtKv(threshold)})`);
+    if (d.last_rssi !== null && d.last_rssi < -100) add("warn", `Cobertura feble (${d.last_rssi} dBm)`);
+  }
+  if (Number(d.unsent) > 0) add("warn", `${d.unsent} ${Number(d.unsent) === 1 ? "avís" : "avisos"} sense enviar al mòbil`);
+  if (Number(d.n_push) === 0) add("info", "Ningú de la finca té els avisos activats");
+  const v = fwNum(d.fw_version);
+  if (v && latestFw && fwNewer(latestFw, v)) add("info", `Firmware antic (${d.fw_version})`);
+  return out;
+}
+
+const SEV_ORDER = { error: 0, warn: 1, blocked: 2, info: 3, ok: 4, stock: 5 };
+function severityOf(issues) {
+  for (const level of ["error", "warn", "blocked"]) if (issues.some((i) => i.level === level)) return level;
+  if (issues.some((i) => i.level === "stock")) return "stock";
+  return "ok";
+}
+const SEV_PILL = {
+  error: ["Falla", "red"], warn: ["Atenció", "amber"], blocked: ["Bloquejat", "red"], ok: ["Bé", "green"], stock: ["Estoc", "grey"],
+};
+
+async function loadDashboard() {
+  if (dashLoading) return;
+  dashLoading = true;
+  $("dashStatus").textContent = "Actualitzant...";
+  try {
+    dash = await api("dashboard");
+    renderDashboard();
+    $("dashStatus").textContent = `Actualitzat ${new Date().toLocaleTimeString("ca-ES")}`;
+  } catch (err) {
+    $("dashStatus").textContent = `Error: ${err.message}`;
+  } finally {
+    dashLoading = false;
+  }
+}
+
+function renderDashboard() {
+  if (!dash) return;
+  const now = new Date(dash.server_time);
+  const fws = dash.devices.map((d) => fwNum(d.fw_version)).filter(Boolean);
+  const latestFw = fws.reduce((a, b) => (!a || fwNewer(b, a) ? b : a), null);
+  const rows = dash.devices.map((d) => {
+    const issues = issuesOf(d, now, latestFw);
+    return { d, issues, sev: severityOf(issues) };
+  }).sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev] || a.d.code.localeCompare(b.d.code));
+
+  const count = (sev) => rows.filter((r) => r.sev === sev).length;
+  const installed = rows.filter((r) => r.d.claimed_at).length;
+  $("kpis").innerHTML = [
+    ["", dash.devices.length, "Equips en total"],
+    ["", installed, "Donats d'alta"],
+    ["green", count("ok"), "Funcionen bé"],
+    ["red", count("error"), "Fallen"],
+    ["amber", count("warn"), "Necessiten atenció"],
+    ["red", count("blocked"), "Bloquejats"],
+    ["", count("stock"), "A l'estoc"],
+  ].map(([cls, n, label]) => `<div class="kpi ${cls}"><b>${n}</b><span>${label}</span></div>`).join("");
+
+  const shown = rows.filter((r) =>
+    dashFilter === "all" ? true
+    : dashFilter === "blocked" ? !!r.d.blocked_at
+    : r.sev === "error" || r.sev === "warn");
+  $("dashRows").innerHTML = shown.map(({ d, issues, sev }) => {
+    const [label, color] = SEV_PILL[sev];
+    const lastH = hoursSince(d.last_at, now);
+    return `<tr class="sev-${sev}">
+      <td><span class="pill ${color}">${label}</span></td>
+      <td><strong>${esc(d.code)}</strong><div class="muted small">${esc(d.name ?? "")}</div></td>
+      <td>${esc(d.farm_name ?? "—")}</td>
+      <td>${issues.length ? `<ul class="issues">${issues.map((i) => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>` : '<span class="muted">Tot bé</span>'}</td>
+      <td>${d.last_at ? `${fmtKv(d.last_kv)}<div class="muted small">${ago(lastH)}</div>` : "—"}</td>
+      <td>${d.last_rssi ?? "—"}${d.last_rssi !== null && d.last_rssi !== undefined ? " dBm" : ""}</td>
+      <td>${esc(d.n24)} / ${esc(d.n7d)}</td>
+      <td>${esc(d.fw_version ?? "—")}</td>
+      <td>${d.claimed_at ? `${esc(d.n_push)} / ${esc(d.n_members)}` : "—"}</td>
+      <td class="actions">
+        <button type="button" class="small secondary" data-open="${esc(d.code)}">Obrir</button>
+        <button type="button" class="small ${d.blocked_at ? "secondary" : "danger"}" data-block="${esc(d.code)}" data-blocked="${d.blocked_at ? 1 : 0}">${d.blocked_at ? "Desbloquejar" : "Bloquejar"}</button>
+      </td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="10" class="muted">${dashFilter === "incid" ? "Cap incidència: tots els equips donats d'alta funcionen bé. ✅" : "Cap equip."}</td></tr>`;
+
+  $("dashAlerts").innerHTML = dash.alerts.map((a) => `<li>
+      <span class="when">${fmtWhen(a.created_at)}</span>
+      <strong>${esc(a.code)}</strong>
+      <span>${esc(a.title ?? a.reason)}</span>
+      <span class="${a.pushed_at ? "muted" : "error-text"}" style="margin-left:auto">${a.pushed_at ? "enviat" : "sense enviar"}</span>
+    </li>`).join("") || `<li class="muted">Encara no hi ha avisos.</li>`;
+}
+
+$("dashFilters").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-filter]");
+  if (!b) return;
+  dashFilter = b.dataset.filter;
+  document.querySelectorAll("#dashFilters button").forEach((x) => x.classList.toggle("active", x === b));
+  renderDashboard();
+});
+
+$("dashRows").addEventListener("click", async (e) => {
+  const open = e.target.closest("[data-open]");
+  if (open) {
+    showTab("equips");
+    return select(open.dataset.open);
+  }
+  const b = e.target.closest("[data-block]");
+  if (!b) return;
+  b.disabled = true;
+  try {
+    if (await toggleBlock(b.dataset.block, b.dataset.blocked === "1")) {
+      await loadDashboard();
+      refresh();
+    }
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    b.disabled = false;
+  }
+});
+
+// --- Pestanyes -------------------------------------------------------------------
+
+let tab = localStorage.getItem("koni-sim-tab") || "equips";
+function showTab(name) {
+  tab = name;
+  localStorage.setItem("koni-sim-tab", name);
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  $("tabEquips").hidden = name !== "equips";
+  $("tabTauler").hidden = name !== "tauler";
+  if (name === "tauler") loadDashboard();
+}
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (b) showTab(b.dataset.tab);
 });
 
 // --- TTGO virtual ------------------------------------------------------------
@@ -453,7 +660,7 @@ $("deleteButton").addEventListener("click", async () => {
   }
 });
 
-$("refreshButton").addEventListener("click", refresh);
+$("refreshButton").addEventListener("click", () => (tab === "tauler" ? loadDashboard() : refresh()));
 $("baseSelect").addEventListener("change", () => {
   localStorage.setItem("koni-sim-base", base());
   renderDetail(true);
@@ -462,3 +669,5 @@ $("baseSelect").value = localStorage.getItem("koni-sim-base") || "public";
 
 refresh();
 setInterval(refresh, 15000);
+showTab(tab);
+setInterval(() => tab === "tauler" && !document.hidden && loadDashboard(), 60000);

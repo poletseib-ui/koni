@@ -165,6 +165,13 @@
       <p class="status-line" id="status" aria-live="polite"></p>
 
       <!-- Registrat però encara sense instal·lar -->
+      <!-- Equip desactivat per KONI (impagament o incidència) -->
+      <section class="card" id="blockedCard">
+        <span class="chip"><span class="dot"></span>Equip desactivat</span>
+        <p class="muted" style="margin-top:10px">Aquest equip està aturat temporalment i ara no en pots veure les dades. Per tornar-lo a activar, parla amb KONI.</p>
+        <a class="button" id="blockedHelp" href="#" target="_blank" rel="noopener" hidden>Escriure a KONI per WhatsApp</a>
+      </section>
+
       <section class="card" id="pendingInstall" hidden>
         <span class="chip warn"><span class="dot"></span>Pendent d'instal·lar</span>
         <p class="muted" style="margin-top:10px">Aquest equip encara no ha enviat cap lectura. Quan siguis al fil, munta'l i fes la prova.</p>

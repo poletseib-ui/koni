@@ -8,7 +8,13 @@
 </head>
 <body>
   <header class="bar">
-    <div><span class="brand">KONI</span> · Simulador</div>
+    <div class="bar-left">
+      <span><span class="brand">KONI</span> · Simulador</span>
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="equips" class="active">Equips</button>
+        <button type="button" data-tab="tauler">Tauler</button>
+      </nav>
+    </div>
     <div class="bar-right">
       <label class="inline">Web:
         <select id="baseSelect">
@@ -20,7 +26,7 @@
     </div>
   </header>
 
-  <div class="layout">
+  <div class="layout" id="tabEquips">
     <!-- Llista d'equips -->
     <aside class="panel">
       <div class="panel-head">
@@ -35,8 +41,10 @@
       <div class="detail-head">
         <h1 id="dCode"></h1>
         <span class="pill" id="dState"></span>
+        <button class="secondary small" id="blockButton" type="button">Bloquejar equip</button>
         <button class="danger small" id="deleteButton" type="button">Esborrar equip simulat</button>
       </div>
+      <p class="blocked-note" id="blockNote" hidden></p>
 
       <div class="columns">
         <!-- 1. Preparació de la comanda (tu) -->
@@ -146,6 +154,41 @@
       <p class="muted small">Els equips creats aquí queden marcats com a simulats i es poden esborrar amb tot el que en depèn.</p>
     </main>
   </div>
+
+  <!-- Tauler: com van tots els equips -->
+  <main class="dash" id="tabTauler" hidden>
+    <div class="kpis" id="kpis"></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Equips</h2>
+        <div class="filters" id="dashFilters">
+          <button type="button" class="small secondary active" data-filter="incid">Amb incidència</button>
+          <button type="button" class="small secondary" data-filter="all">Tots</button>
+          <button type="button" class="small secondary" data-filter="blocked">Bloquejats</button>
+        </div>
+      </div>
+      <p class="muted small" id="dashStatus">Carregant...</p>
+      <div class="table-wrap">
+        <table class="dash-table">
+          <thead><tr>
+            <th>Estat</th><th>Equip</th><th>Finca</th><th>Què passa</th><th>Última lectura</th>
+            <th>Cobertura</th><th title="Lectures rebudes les últimes 24 h i 7 dies">Lectures 24 h / 7 d</th>
+            <th>Firmware</th><th title="Persones de la finca amb els avisos activats / membres">Avisos</th><th></th>
+          </tr></thead>
+          <tbody id="dashRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Últims avisos enviats als pagesos</h2>
+      <ul class="alerts-list" id="dashAlerts"></ul>
+    </section>
+
+    <p class="muted small">Sense dades: avís a partir de 24 h (l'equip envia a les 8:00 i a les 14:00) i falla a partir de 2 dies.
+      Cobertura feble: per sota de −100 dBm. Avisos sense enviar: fa més d'1 h que s'han creat i el mòbil no els ha rebut.</p>
+  </main>
 
   <script type="module" src="sim.js"></script>
 </body>

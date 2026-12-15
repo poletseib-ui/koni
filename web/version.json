@@ -1,9 +1,7 @@
 {
-  "version": "0.14.0",
-  "date": "2026-12-12",
+  "version": "0.15.0",
+  "date": "2026-12-15",
   "notes": [
-    "Ara tries els avisos equip per equip: els trobaràs a cada equip, a sota del valor d'avís.",
-    "Els avisos són més curts: el títol porta la tensió d'ara.",
-    "Si la tensió baixa de l'avís, l'avís surt amb 🚨 perquè no se't passi."
+    "Si un equip queda desactivat, ho veuràs a la llista i et direm que parlis amb KONI per tornar-lo a activar."
   ]
 }

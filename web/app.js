@@ -17,7 +17,7 @@ const AUTO_REFRESH_MS = 60_000;
 
 const $ = (id) => document.getElementById(id);
 
-const DEVICE_COLUMNS = "id, code, name, farm_id, threshold_kv, claimed_at, lat, lng, located_at, "
+const DEVICE_COLUMNS = "id, code, name, farm_id, threshold_kv, claimed_at, lat, lng, located_at, blocked_at, "
   + "name_updated_by, name_updated_at, threshold_updated_by, threshold_updated_at, location_updated_by";
 
 const state = {
@@ -169,7 +169,9 @@ const toReading = (r) => ({
 });
 
 async function loadSummaries() {
-  const results = await Promise.all(state.devices.map((d) => readingsQuery(d).limit(1)));
+  // Equip desactivat per KONI (blocked_at): la base de dades no en dona lectures; ni ho demanem.
+  const results = await Promise.all(state.devices.map((d) =>
+    d.blocked_at ? { data: [] } : readingsQuery(d).limit(1)));
   state.devices.forEach((d, i) => {
     if (results[i].error) return; // es manté l'última que teníem
     const row = results[i].data?.[0];
@@ -324,6 +326,11 @@ function tile(device) {
     return `<button class="tile" type="button" data-device-id="${device.id}">
       <span><strong>${name}</strong><span class="meta mono">${code}</span></span>
       <span class="value"><span class="when">Carregant...</span></span></button>`;
+  }
+  if (device.blocked_at) {
+    return `<button class="tile blocked" type="button" data-device-id="${device.id}">
+      <span><strong>${name}</strong><span class="meta mono">${code}</span></span>
+      <span class="chip">Desactivat</span></button>`;
   }
   const status = statusOf(device, summary);
   if (!summary) {
@@ -546,6 +553,11 @@ async function refreshDevice() {
 function renderDevice() {
   const device = state.selected;
   const latest = state.latest;
+  // Desactivat per KONI: només es veu el nom i el missatge (koni.css amaga la resta)
+  $("deviceView").classList.toggle("blocked", !!device.blocked_at);
+  $("blockedHelp").href = whatsappUrl(`Hola! El meu equip ${device.code} surt desactivat.`, SUPPORT_WHATSAPP);
+  $("blockedHelp").hidden = !SUPPORT_WHATSAPP;
+  if (device.blocked_at) return;
   $("pendingInstall").hidden = !!latest;
   $("readingsBlock").hidden = !latest;
   $("installLink").href = `alta.html?d=${encodeURIComponent(device.id)}`;

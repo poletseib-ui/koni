@@ -32,7 +32,12 @@ export function runSqlFile(file) {
       ["supabase", "db", "query", "--remote", "--yes", "--output-format", "json", "--file", file],
       { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
-        if (err) return reject(new Error(stderr?.trim() || err.message));
+        // L'error de SQL ve en JSON a stdout; a stderr només hi ha el projecte de destí
+        if (err) {
+          let detail = null;
+          try { detail = JSON.parse(stdout)?.error?.message; } catch { /* no és JSON */ }
+          return reject(new Error(detail || stderr?.trim() || err.message));
+        }
         let out;
         try {
           out = JSON.parse(stdout);
