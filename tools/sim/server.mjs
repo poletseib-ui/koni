@@ -173,6 +173,7 @@ async function api(req, res, url) {
   // POST /api/devices/:code/step {step, done}
   if (action === "step" && req.method === "POST") {
     if (!STEPS.includes(body.step) || body.step === "creat") return json(400, { error: "Pas no vàlid" });
+    if (!prep.sim && !prep.ttgo) return json(403, { error: "La preparació d'aquest equip no es controla aquí." });
     prep.steps ??= {};
     if (body.done) prep.steps[body.step] = new Date().toISOString();
     else delete prep.steps[body.step];

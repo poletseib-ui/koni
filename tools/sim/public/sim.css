@@ -65,6 +65,8 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .step { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; margin: 0; cursor: pointer; }
 .step input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; accent-color: var(--green); }
 .steps li.done strong { color: var(--green); }
+.cmd { display: flex; gap: .4rem; align-items: center; margin: .3rem 0; }
+.cmd code { flex: 1; font-size: .78rem; background: rgba(0,0,0,.06); padding: .3rem .45rem; border-radius: 4px; word-break: break-all; }
 
 .device-box { background: #1e2a22; color: #e8efe9; border-radius: 12px; padding: 1rem; }
 .device-box label { color: #cfd8d1; }

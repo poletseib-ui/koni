@@ -171,10 +171,30 @@ if ($net) { Write-Host ("  " + ($net -replace '^\[KONI\] ', '')) }
 if ($netApn) { Write-Host ("  " + ($netApn -replace '^\[KONI\] ', '')) }
 if ($kv) { Write-Ok ("Mesura: " + ($kv -replace '^\[KONI\] Tensio: ', '')) }
 
-if ($result -match '^KONI RESULT OK saved=(-?\d+) thr=([\d.]+) next_s=(\d+)') {
+# Apunta al simulador (tools\devices\KONI-XXXXX.prep.json) que el TTGO està carregat i ha passat la prova de banc
+function Save-Prep([string]$netLine, [string]$rssi) {
+  $prepPath = Join-Path $root "tools\devices\$Code.prep.json"
+  $prep = $null
+  if (Test-Path $prepPath) { try { $prep = [IO.File]::ReadAllText($prepPath) | ConvertFrom-Json } catch { $prep = $null } }
+  if (-not $prep) { $prep = New-Object PSObject }
+  if (-not $prep.steps) { $prep | Add-Member -Force NoteProperty steps (New-Object PSObject) }
+  $now = (Get-Date).ToUniversalTime().ToString('o')
+  if (-not $prep.steps.creat) { $prep.steps | Add-Member -Force NoteProperty creat $now }
+  $prep.steps | Add-Member -Force NoteProperty token $now
+  $prep.steps | Add-Member -Force NoteProperty banc $now
+  $fw = ($script:seen | Where-Object { $_ -match '^KONI READY fw=(\S+)' } | Select-Object -Last 1) -replace '^KONI READY fw=(\S+).*$', '$1'
+  $xarxa = if ($netLine -match 'Xarxa: (.+?) · ') { $Matches[1] } else { '' }
+  $ttgo = New-Object PSObject -Property @{ at = $now; fw = $fw; xarxa = $xarxa; rssi = [int]$rssi }
+  $prep | Add-Member -Force NoteProperty ttgo $ttgo
+  [IO.File]::WriteAllText($prepPath, ($prep | ConvertTo-Json -Depth 5))
+}
+
+if ($result -match '^KONI RESULT OK saved=(-?\d+) thr=([\d.]+) next_s=(\d+) rssi=(-?\d+)') {
+  $rssiOk = $Matches[4]
   $h = [math]::Floor([int]$Matches[3] / 3600)
   $m = [math]::Floor(([int]$Matches[3] % 3600) / 60)
   Write-Ok "Lectura rebuda a Supabase ($($Matches[1]) desada)"
+  try { Save-Prep $net $rssiOk; Write-Ok "Passos 2 i 3 marcats al simulador" } catch { Write-Host "  (no s'ha pogut apuntar al simulador)" }
   Write-Ok "Llindar $($Matches[2]) kV · pròxim enviament programat d'aquí $h h $m min"
   Write-Host ""
   Write-Host "Ja es pot desconnectar. L'equip queda dormint i mesura cada hora."

@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 const STEP_TEXT = {
   creat: ["Equip creat a Supabase", "Codi visible, token i codi d'alta desats a tools/devices/."],
-  token: ["Token carregat al TTGO", "A la realitat: connectar per USB i gravar el token (ho farem amb el firmware nou)."],
+  token: ["Firmware i token carregats al TTGO", ""], // l'ajuda la posa tokenHelp()
   banc: ["Prova de banc", "Prem el botó del TTGO virtual: s'ha de rebre una lectura a Supabase."],
   etiqueta: ["Etiqueta enganxada a l'equip", "QR amb el codi de l'equip (identificació)."],
   targeta: ["Targeta d'alta a la caixa", "QR d'un sol ús per al client."],
@@ -35,12 +35,28 @@ async function api(path, options = {}) {
   return data;
 }
 
+// La preparació es controla aquí si l'equip s'ha creat al simulador o s'ha carregat amb tools/carregar.ps1
+const tracked = (d) => !!(d.prep?.sim || d.prep?.ttgo);
+
 function stateOf(d) {
   if (!d.db) return ["No és a Supabase", "grey"];
   if (d.db.claimed_at) return ["Donat d'alta", "green"];
-  if (d.prep?.sim && steps.every((s) => d.prep.steps?.[s])) return ["Preparat", "blue"];
-  if (d.prep?.sim) return ["Preparant", "amber"];
+  if (tracked(d) && steps.every((s) => d.prep.steps?.[s])) return ["Preparat", "blue"];
+  if (tracked(d)) return ["Preparant", "amber"];
   return ["Sense alta", "grey"];
+}
+
+const loadCommand = (code) => `powershell -ExecutionPolicy Bypass -File tools\\carregar.ps1 ${code}`;
+
+// Ajuda del pas 2: l'ordre per carregar el TTGO real i, si ja s'ha fet, el resultat de la prova
+function tokenHelp(d) {
+  const t = d.prep?.ttgo;
+  const done = t
+    ? `<br><span class="muted small">TTGO carregat: firmware ${esc(t.fw)} · ${esc(t.xarxa || "xarxa ?")}${t.rssi ? ` · ${esc(t.rssi)} dBm` : ""}</span>`
+    : "";
+  return `<br><span class="muted small">TTGO real: connecta'l per USB amb la SIM posada i executa a la carpeta koni:</span>
+    <span class="cmd"><code>${esc(loadCommand(d.code))}</code><button type="button" class="small secondary" data-copy="${esc(loadCommand(d.code))}">Copiar</button></span>
+    <span class="muted small">Es marca sol quan la prova de banc va bé. Amb el TTGO virtual, marca'l a mà.</span>${done}`;
 }
 
 // --- Llista ------------------------------------------------------------------
@@ -66,7 +82,7 @@ function renderList() {
     .map((d) => {
       const [label, color] = stateOf(d);
       return `<li class="${d.code === selected ? "active" : ""}" data-code="${esc(d.code)}">
-        <div><strong>${esc(d.code)}</strong>${d.prep?.sim ? ' <span class="muted small">simulat</span>' : ""}
+        <div><strong>${esc(d.code)}</strong>${d.prep?.ttgo ? ' <span class="muted small">TTGO</span>' : d.prep?.sim ? ' <span class="muted small">simulat</span>' : ""}
           <div class="muted small">${esc(d.db?.farm_name ? `${d.db.farm_name} · ${d.db.name ?? ""}` : "")}</div></div>
         <div class="right"><span class="pill ${color}">${label}</span><div class="small">${fmtKv(d.db?.last_kv)}</div></div>
       </li>`;
@@ -116,14 +132,14 @@ async function renderDetail(force = false) {
       const [title, help] = STEP_TEXT[s];
       return `<li class="${done ? "done" : ""}">
         <label class="step">
-          <input type="checkbox" data-step="${s}" ${done ? "checked" : ""} ${auto || !d.prep?.sim ? "disabled" : ""}>
-          <span><strong>${title}</strong>${help ? `<br><span class="muted small">${help}</span>` : ""}
+          <input type="checkbox" data-step="${s}" ${done ? "checked" : ""} ${auto || !tracked(d) ? "disabled" : ""}>
+          <span><strong>${title}</strong>${help ? `<br><span class="muted small">${help}</span>` : ""}${s === "token" ? tokenHelp(d) : ""}
           ${done ? `<br><span class="muted small">${fmtWhen(prepSteps[s])}</span>` : ""}</span>
         </label>
       </li>`;
     })
     .join("");
-  if (!d.prep?.sim) {
+  if (!tracked(d)) {
     $("steps").insertAdjacentHTML("beforeend", `<li class="muted small">Equip creat fora del simulador: la preparació no es controla aquí.</li>`);
   }
   $("printLink").href = `print.html?code=${encodeURIComponent(d.code)}&base=${base()}`;
@@ -156,6 +172,24 @@ async function renderDetail(force = false) {
     }
   }
 }
+
+$("steps").addEventListener("click", async (e) => {
+  const button = e.target.closest("[data-copy]");
+  if (!button) return;
+  e.preventDefault(); // dins del <label>: que no marqui la casella
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy);
+    button.textContent = "Copiat ✓";
+  } catch {
+    // Sense permís per copiar: deixa l'ordre seleccionada per fer Ctrl+C
+    const range = document.createRange();
+    range.selectNodeContents(button.previousElementSibling);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    button.textContent = "Ctrl+C";
+  }
+  setTimeout(() => (button.textContent = "Copiar"), 2500);
+});
 
 $("steps").addEventListener("change", async (e) => {
   const step = e.target.dataset.step;
