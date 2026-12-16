@@ -18,15 +18,21 @@ Projecte pilot, separat del sistema original (`Projecte_Vaquer_multiples_canals`
 - **Supabase:** projecte `koni` (organització KONI, Frankfurt).
 - **Web:** https://poletseib-ui.github.io/koni/
 
-## Simulador local
+## Gestió KONI (abans «Simulador», només en aquest ordinador)
+
+Doble clic a l'accés directe **Gestió KONI** de l'escriptori: tanca la que hi hagi engegada, engega la versió
+d'aquesta carpeta i l'obre al navegador. Per crear l'accés directe (o refer-lo si mous la carpeta):
 
 ```
-node tools/sim/server.mjs
+powershell -ExecutionPolicy Bypass -File tools\crear-acces-directe.ps1
 ```
 
-- http://localhost:5500/sim/ : preparar una comanda (equip nou, token, prova de banc, etiqueta i targeta), TTGO virtual i QR d'alta del client.
+A mà: `node tools/sim/server.mjs`.
+
+- http://localhost:5500/sim/ : pestanya **Equips** (preparar una comanda, TTGO virtual, QR d'alta, moure de finca,
+  bloquejar, esborrar) i pestanya **Tauler** (incidències de tots els equips i últims avisos).
 - http://localhost:5500/ : la web local (carpeta web/) per provar canvis abans de publicar.
-- Els equips creats al simulador queden marcats com a simulats i es poden esborrar amb la finca i el client de prova.
+- És local perquè fa servir la teva sessió d'administrador de Supabase i els tokens de `tools/devices/`.
 
 ## Publicar una actualització de l'app
 

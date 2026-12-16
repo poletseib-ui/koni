@@ -30,7 +30,8 @@ export function runSqlFile(file) {
     execFile(
       npx,
       ["supabase", "db", "query", "--remote", "--yes", "--output-format", "json", "--file", file],
-      { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 10 * 1024 * 1024 },
+      // windowsHide: amb la Gestió engegada des de l'accés directe (sense consola) no ha d'obrir finestres
+      { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32", windowsHide: true, maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
         // L'error de SQL ve en JSON a stdout; a stderr només hi ha el projecte de destí
         if (err) {

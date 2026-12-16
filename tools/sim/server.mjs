@@ -21,6 +21,8 @@ import {
 } from "../lib/koni.mjs";
 
 const PORT = Number(process.env.PORT) || 5500;
+// Puja-la quan la pàgina necessiti rutes noves: si el servidor en marxa és més antic, la pàgina ho diu.
+const API_VERSION = 2;
 const WEB = normalize(join(ROOT, "web"));
 const SIM = normalize(join(ROOT, "tools", "sim", "public"));
 const TYPES = {
@@ -93,7 +95,8 @@ commit;
 select d.farm_id, f.name as farm_name from public.devices d left join public.farms f on f.id = d.farm_id
 where d.code = '${code}';`;
 
-// Esborra un equip simulat i tot el que en depèn (finca buida, usuaris sense altres finques).
+// Esborra un equip i tot el que en depèn: lectures, finca si queda buida i usuaris sense altres finques
+// (mai els administradors).
 const deleteSql = (code) => `
 begin;
 create temp table t_dev on commit drop as select id, farm_id from public.devices where code = '${code}';
@@ -191,6 +194,9 @@ async function api(req, res, url) {
   // GET /api/farms  -> totes les finques (per moure equips)
   if (parts[1] === "farms" && !parts[2] && req.method === "GET") return json(200, { farms: await runSql(FARMS_SQL) });
 
+  // GET /api/version  -> per saber si cal reiniciar el servidor
+  if (parts[1] === "version" && req.method === "GET") return json(200, { api: API_VERSION });
+
   // GET /api/dashboard  -> estat de tots els equips (pestanya Tauler)
   if (parts[1] === "dashboard" && req.method === "GET") {
     const [row] = await runSql(DASHBOARD_SQL);
@@ -220,6 +226,19 @@ async function api(req, res, url) {
     if (!row) return json(404, { error: "Aquest equip no és a Supabase" });
     if (!!row.blocked_at !== blocked) return json(500, { error: "No s'ha pogut canviar el bloqueig" });
     return json(200, { ok: true, blocked_at: row.blocked_at });
+  }
+
+  // DELETE /api/devices/:code?confirm=:code  -> qualsevol equip de Supabase, amb lectures i finca si queda buida.
+  // Cal repetir el codi a confirm (la pàgina el fa escriure) perquè no s'esborri cap equip real per error.
+  if (code && !action && req.method === "DELETE") {
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    if (url.searchParams.get("confirm") !== code) return json(400, { error: "Cal confirmar el codi de l'equip" });
+    const [row] = await runSql(deleteSql(code));
+    if (Number(row?.remaining) !== 0) return json(500, { error: "No s'ha pogut esborrar l'equip." });
+    for (const suffix of [".env", ".prep.json", "-alta.txt", "-alta.html"]) {
+      await rm(join(DEVICES_DIR, `${code}${suffix}`), { force: true });
+    }
+    return json(200, { ok: true });
   }
 
   // GET /api/devices
@@ -301,17 +320,6 @@ async function api(req, res, url) {
     return json(200, result);
   }
 
-  // DELETE /api/devices/:code  -> només equips creats pel simulador
-  if (!action && req.method === "DELETE") {
-    if (!prep.sim) return json(403, { error: "Només es poden esborrar equips creats amb el simulador." });
-    const [row] = await runSql(deleteSql(code));
-    if (Number(row?.remaining) !== 0) return json(500, { error: "No s'ha pogut esborrar l'equip." });
-    for (const suffix of [".env", ".prep.json", "-alta.txt", "-alta.html"]) {
-      await rm(join(DEVICES_DIR, `${code}${suffix}`), { force: true });
-    }
-    return json(200, { ok: true });
-  }
-
   return json(405, { error: "Mètode no permès" });
 }
 
@@ -358,7 +366,15 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ error: err.message }));
   }
-}).listen(PORT, "127.0.0.1", () => {
-  console.log(`Simulador KONI:  http://localhost:${PORT}/sim/`);
-  console.log(`Web local:       http://localhost:${PORT}/`);
-});
+})
+  .on("error", (err) => {
+    if (err.code !== "EADDRINUSE") throw err;
+    console.error(`\nEl port ${PORT} ja està ocupat: hi ha una altra Gestió KONI engegada (potser una versió antiga).`);
+    console.error("Obre-la amb l'accés directe «Gestió KONI» de l'escriptori: tanca l'antiga i engega la més nova.");
+    console.error(`O, per provar-ne una altra a la vegada: PORT=${PORT + 1} node tools/sim/server.mjs\n`);
+    process.exit(1);
+  })
+  .listen(PORT, "127.0.0.1", () => {
+    console.log(`Gestió KONI:  http://localhost:${PORT}/sim/`);
+    console.log(`Web local:    http://localhost:${PORT}/`);
+  });

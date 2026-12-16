@@ -7,6 +7,8 @@ supabase/functions/.env
 tools/devices/
 
 # Local tooling
+tools/sim/gestio.log
+tools/sim/gestio-errors.log
 node_modules/
 .DS_Store
 Thumbs.db

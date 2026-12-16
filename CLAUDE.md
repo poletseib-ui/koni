@@ -20,7 +20,7 @@ Monitor de tensió del pastor elèctric. Equip LILYGO T-A7670E (ESP32 + mòdem 4
 
 ## Ordres útils (Windows, Git Bash)
 
-- Simulador i web local: `node tools/sim/server.mjs` → http://localhost:5500/ (app) i /sim/ (preparar equips, etiquetes, TTGO virtual).
+- Gestió KONI (abans «Simulador») i web local: accés directe «Gestió KONI» de l'escriptori (`tools/gestio.ps1`, reinicia el servidor) o `node tools/sim/server.mjs` → http://localhost:5500/ (app) i /sim/ (equips, TTGO virtual, bloquejar/esborrar, tauler).
 - Aplicar migracions: `npx.cmd supabase db push --remote --yes`
 - SQL directe: `npx.cmd supabase db query --remote --yes --output-format json --file "$(cygpath -w fitxer.sql)"`
 - Enllaç de recuperació per a un client: `node tools/admin/recuperar.mjs KONI-XXXXX`

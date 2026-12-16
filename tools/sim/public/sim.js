@@ -1,4 +1,4 @@
-// KONI · Simulador (només local). Parla amb tools/sim/server.mjs.
+// KONI · Gestió d'equips (només local; abans «Simulador»). Parla amb tools/sim/server.mjs.
 import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
 
 const $ = (id) => document.getElementById(id);
@@ -120,7 +120,7 @@ async function renderDetail(force = false) {
   $("dCode").textContent = d.code;
   $("dState").textContent = label;
   $("dState").className = `pill ${color}`;
-  $("deleteButton").hidden = !d.prep?.sim;
+  $("deleteButton").hidden = false;
   $("blockButton").hidden = !d.db;
   $("blockButton").textContent = d.db?.blocked_at ? "Desbloquejar equip" : "Bloquejar equip";
   $("blockNote").hidden = !d.db?.blocked_at;
@@ -410,6 +410,7 @@ function renderDashboard() {
       <td class="actions">
         <button type="button" class="small secondary" data-open="${esc(d.code)}">Obrir</button>
         <button type="button" class="small ${d.blocked_at ? "secondary" : "danger"}" data-block="${esc(d.code)}" data-blocked="${d.blocked_at ? 1 : 0}">${d.blocked_at ? "Desbloquejar" : "Bloquejar"}</button>
+        <button type="button" class="small danger" data-delete="${esc(d.code)}" data-farm="${esc(d.farm_name ?? "")}" title="Esborrar l'equip">Esborrar</button>
       </td>
     </tr>`;
   }).join("") || `<tr><td colspan="10" class="muted">${dashFilter === "incid" ? "Cap incidència: tots els equips donats d'alta funcionen bé. ✅" : "Cap equip."}</td></tr>`;
@@ -435,6 +436,25 @@ $("dashRows").addEventListener("click", async (e) => {
   if (open) {
     showTab("equips");
     return select(open.dataset.open);
+  }
+  const del = e.target.closest("[data-delete]");
+  if (del) {
+    del.disabled = true;
+    try {
+      if (await deleteDevice(del.dataset.delete, del.dataset.farm)) {
+        if (selected === del.dataset.delete) {
+          selected = null;
+          history.replaceState(null, "", location.pathname);
+        }
+        await loadDashboard();
+        refresh();
+      }
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      del.disabled = false;
+    }
+    return;
   }
   const b = e.target.closest("[data-block]");
   if (!b) return;
@@ -647,10 +667,26 @@ $("newDeviceButton").addEventListener("click", async () => {
   }
 });
 
+// Esborrar un equip (qualsevol, també els reals): cal escriure'n el codi per confirmar-ho
+async function deleteDevice(code, farmName) {
+  const typed = prompt(`Esborrar ${code} DEFINITIVAMENT?\n\n`
+    + "S'esborraran totes les seves lectures i avisos, el token i el codi d'alta"
+    + (farmName ? `, i la finca «${farmName}» si es queda sense equips (amb els comptes que només eren d'aquella finca)` : "")
+    + ".\nNo es pot desfer.\n\nPer confirmar-ho, escriu el codi de l'equip:");
+  if (typed === null) return false;
+  if (typed.trim().toUpperCase() !== code) {
+    alert("El codi no coincideix: no s'ha esborrat res.");
+    return false;
+  }
+  await api(`devices/${code}?confirm=${encodeURIComponent(code)}`, { method: "DELETE" });
+  return true;
+}
+
 $("deleteButton").addEventListener("click", async () => {
-  if (!confirm(`Esborrar ${selected}, les seves lectures, la finca (si queda buida) i el client de prova?`)) return;
+  const d = devices.find((x) => x.code === selected);
   try {
-    await api(`devices/${selected}`, { method: "DELETE" });
+    if (!(await deleteDevice(selected, d?.db?.farm_name))) return;
+    dash = null;
     stopAuto();
     selected = null;
     history.replaceState(null, "", location.pathname);
@@ -666,6 +702,10 @@ $("baseSelect").addEventListener("change", () => {
   renderDetail(true);
 });
 $("baseSelect").value = localStorage.getItem("koni-sim-base") || "public";
+
+// Si el servidor en marxa és d'abans d'aquesta pàgina, les rutes noves no hi són: avisa'n
+const API_NEEDED = 2;
+api("version").then((r) => r.api < API_NEEDED).catch(() => true).then((old) => ($("oldServer").hidden = !old));
 
 refresh();
 setInterval(refresh, 15000);

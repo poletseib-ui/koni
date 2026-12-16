@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Simulador KONI</title>
+  <title>Gestió KONI</title>
   <link rel="stylesheet" href="sim.css">
 </head>
 <body>
   <header class="bar">
     <div class="bar-left">
-      <span><span class="brand">KONI</span> · Simulador</span>
+      <span><span class="brand">KONI</span> · Gestió</span>
       <nav class="tabs" id="tabs">
         <button type="button" data-tab="equips" class="active">Equips</button>
         <button type="button" data-tab="tauler">Tauler</button>
@@ -25,6 +25,11 @@
       <button class="secondary small" id="refreshButton" type="button">Actualitzar</button>
     </div>
   </header>
+
+  <p class="old-server" id="oldServer" hidden>
+    Aquesta Gestió KONI s'ha engegat amb una versió antiga i no té les funcions noves.
+    Tanca la pestanya i torna-la a obrir amb l'accés directe «Gestió KONI» de l'escriptori.
+  </p>
 
   <div class="layout" id="tabEquips">
     <!-- Llista d'equips -->
@@ -42,7 +47,7 @@
         <h1 id="dCode"></h1>
         <span class="pill" id="dState"></span>
         <button class="secondary small" id="blockButton" type="button">Bloquejar equip</button>
-        <button class="danger small" id="deleteButton" type="button">Esborrar equip simulat</button>
+        <button class="danger small" id="deleteButton" type="button">Esborrar equip</button>
       </div>
       <p class="blocked-note" id="blockNote" hidden></p>
 
@@ -151,7 +156,7 @@
         <li><strong>Client</strong>: escaneja el QR d'alta i segueix el procés. Quan demani <em>Prem el botó del KONI</em>, prem el botó del TTGO virtual.</li>
         <li>Entra a l'app i deixa el TTGO virtual en automàtic per veure lectures noves.</li>
       </ol>
-      <p class="muted small">Els equips creats aquí queden marcats com a simulats i es poden esborrar amb tot el que en depèn.</p>
+      <p class="muted small">Qualsevol equip es pot bloquejar o esborrar (amb lectures i finca si queda buida) des de la seva fitxa o des del Tauler. Per esborrar-lo cal escriure'n el codi.</p>
     </main>
   </div>
 

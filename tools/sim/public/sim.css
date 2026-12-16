@@ -135,3 +135,5 @@ input[type="range"] { width: 100%; accent-color: var(--green); }
 .alerts-list li { display: flex; gap: .8rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
 .alerts-list .when { color: var(--muted); min-width: 9.5rem; }
 .error-text { color: var(--red); font-weight: 600; }
+.old-server { margin: 1rem 1rem 0; padding: .8rem 1rem; border-radius: 10px; background: var(--amber-soft); color: var(--amber); font-weight: 600; }
+.old-server code { background: #fff; padding: .1rem .4rem; border-radius: 4px; }
