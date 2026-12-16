@@ -46,7 +46,9 @@ Start-Process -FilePath $node -ArgumentList 'tools/sim/server.mjs' -WorkingDirec
 # 3. Espera que respongui i obre el navegador
 for ($i = 0; $i -lt 60; $i++) {
   try {
-    Invoke-WebRequest -Uri "http://localhost:$port/api/version" -UseBasicParsing -TimeoutSec 2 | Out-Null
+    # 127.0.0.1 i no localhost: el servidor només escolta en IPv4 i Windows PowerShell prova primer
+    # l'IPv6 (::1) i s'esgota el temps d'espera abans de provar l'IPv4.
+    Invoke-WebRequest -Uri "http://127.0.0.1:$port/api/version" -UseBasicParsing -TimeoutSec 3 | Out-Null
     Start-Process $url
     exit 0
   } catch {
