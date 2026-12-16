@@ -12,7 +12,8 @@ import {
 } from "./lib/avisos.js";
 
 const DEFAULT_THRESHOLD_KV = 3.0;
-const STALE_HOURS = 24;         // sense lectures en aquest temps → llamps en taronja
+const STALE_HOURS = 48;         // sense lectures en aquest temps → llamps en taronja (mana sobre el vermell:
+                                 // amb dades de fa més de 2 dies no et pots fiar de si és per sota o per sobre)
 const AUTO_REFRESH_MS = 60_000;
 
 const $ = (id) => document.getElementById(id);
@@ -70,15 +71,17 @@ function statusOf(device, reading) {
   if (!reading) return { key: "pending", chip: "warn", text: "Pendent d'instal·lar" };
   // Sense text d'estat a la pantalla: ho diuen els llamps i el color (llegenda a sota de la llista).
   const stale = isStale(reading);
-  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: "Tensió baixa", stale };
+  // Sense dades mana: l'última lectura és massa vella per dir si està per sota de l'avís
   if (stale) return { key: "warn", chip: "warn", text: "Fil OK", chipText: "Sense dades", stale };
+  if (reading.kv < thresholdOf(device)) return { key: "danger", chip: "danger", text: "Tensió baixa", stale };
   return { key: "ok", chip: "ok", text: "Fil OK", stale };
 }
 
 const isStale = (reading) => Date.now() - reading.time.getTime() > STALE_HOURS * 3600_000;
 
 // Tres llamps: quants n'hi ha d'encesos indica la tensió (escala de 0 a 10 kV);
-// el color indica si les dades són recents (groc) o fa més de 24 h que no n'arriben (taronja).
+// el color indica si les dades són recents (groc), si fa més de 48 h que no n'arriben (taronja)
+// o si està per sota de l'avís (vermell).
 function boltCount(kv) {
   if (kv > 6.6) return 3;
   if (kv >= 3.3) return 2;
@@ -87,18 +90,18 @@ function boltCount(kv) {
 }
 
 const BOLT = '<path d="M13.5 1 3 13.5h6.5L8 23l11-13.5h-6.5z"/>';
-// tone: "" (groc, dades al dia), "stale" (taronja, +24 h sense dades) o "low" (vermell, per sota de l'avís).
+// tone: "" (groc, dades al dia), "stale" (taronja, +48 h sense dades) o "low" (vermell, per sota de l'avís).
 function boltIcons(on, tone, label, total = 3) {
   return `<span class="bolts ${tone}" role="img" aria-label="${label}">${
     Array.from({ length: total }, (_, i) => `<svg viewBox="0 0 22 24" class="${i < on ? "on" : ""}">${BOLT}</svg>`).join("")}</span>`;
 }
-// El vermell (per sota de l'avís) mana sobre el taronja, com a statusOf().
+// El taronja (sense dades) mana sobre el vermell (per sota de l'avís), com a statusOf().
 function bolts(reading, device) {
   const on = boltCount(reading.kv);
-  const low = reading.kv < thresholdOf(device);
   const stale = isStale(reading);
-  const notes = [low && "per sota de l'avís", stale && "sense dades des de fa més de 24 hores"].filter(Boolean);
-  return boltIcons(on, low ? "low" : stale ? "stale" : "", `Tensió: ${on} de 3${notes.length ? `, ${notes.join(", ")}` : ""}`);
+  const low = !stale && reading.kv < thresholdOf(device);
+  const notes = [low && "per sota de l'avís", stale && "sense dades des de fa més de 48 hores"].filter(Boolean);
+  return boltIcons(on, stale ? "stale" : low ? "low" : "", `Tensió: ${on} de 3${notes.length ? `, ${notes.join(", ")}` : ""}`);
 }
 
 // Llegenda discreta a sota de la llista d'equips: què vol dir cada llamp i cada color.
@@ -111,7 +114,7 @@ function renderLegend() {
     </div>
     <div class="legend-row">
       <span>${boltIcons(1, "", "Groc", 1)} al dia</span>
-      <span>${boltIcons(1, "stale", "Taronja", 1)} +24 h sense dades</span>
+      <span>${boltIcons(1, "stale", "Taronja", 1)} +48 h sense dades</span>
       <span>${boltIcons(1, "low", "Vermell", 1)} sota l'avís</span>
     </div>`;
 }

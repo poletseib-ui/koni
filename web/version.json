@@ -1,7 +1,7 @@
 {
-  "version": "0.15.0",
-  "date": "2026-12-15",
+  "version": "0.15.1",
+  "date": "2026-12-16",
   "notes": [
-    "Si un equip queda desactivat, ho veuràs a la llista i et direm que parlis amb KONI per tornar-lo a activar."
+    "Els llamps es posen taronja quan fa més de 2 dies que no arriben dades, encara que l'última lectura fos baixa: amb dades tan velles no et pots refiar del valor."
   ]
 }
