@@ -1,4 +1,4 @@
-// KONI · Entorn de simulació local
+// PicaVolt · Entorn de simulació local
 //
 // Ús (a la carpeta koni):
 //   node tools/sim/server.mjs
@@ -39,7 +39,7 @@ async function readPrep(code) {
   try {
     return JSON.parse(await readFile(prepFile(code), "utf8"));
   } catch {
-    return { sim: false, steps: {} }; // equips creats fora del simulador (p. ex. KONI-SHKYS)
+    return { sim: false, steps: {} }; // equips creats fora del simulador (p. ex. PV-SHKYS)
   }
 }
 
@@ -369,12 +369,12 @@ createServer(async (req, res) => {
 })
   .on("error", (err) => {
     if (err.code !== "EADDRINUSE") throw err;
-    console.error(`\nEl port ${PORT} ja està ocupat: hi ha una altra Gestió KONI engegada (potser una versió antiga).`);
-    console.error("Obre-la amb l'accés directe «Gestió KONI» de l'escriptori: tanca l'antiga i engega la més nova.");
+    console.error(`\nEl port ${PORT} ja està ocupat: hi ha una altra Gestió PicaVolt engegada (potser una versió antiga).`);
+    console.error("Obre-la amb l'accés directe «Gestió PicaVolt» de l'escriptori: tanca l'antiga i engega la més nova.");
     console.error(`O, per provar-ne una altra a la vegada: PORT=${PORT + 1} node tools/sim/server.mjs\n`);
     process.exit(1);
   })
   .listen(PORT, "127.0.0.1", () => {
-    console.log(`Gestió KONI:  http://localhost:${PORT}/sim/`);
+    console.log(`Gestió PicaVolt:  http://localhost:${PORT}/sim/`);
     console.log(`Web local:    http://localhost:${PORT}/`);
   });

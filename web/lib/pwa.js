@@ -1,4 +1,4 @@
-// KONI · App instal·lable (PWA): service worker, detecció d'instal·lació i avís de novetats.
+// PicaVolt · App instal·lable (PWA): service worker, detecció d'instal·lació i avís de novetats.
 
 export const PENDING_CLAIM_KEY = "koni-pending-claim";
 const SEEN_VERSION_KEY = "koni-version";

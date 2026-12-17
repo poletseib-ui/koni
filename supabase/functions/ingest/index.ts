@@ -1,5 +1,5 @@
-// KONI · ingest
-// Rep les lectures de l'equip KONI, les desa i detecta els avisos.
+// PicaVolt · ingest
+// Rep les lectures de l'equip PicaVolt, les desa i detecta els avisos.
 // Estratègia completa: firmware/ESTRATEGIA.md
 //
 // Petició v2 (POST, JSON):

@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "KONI",
-  "short_name": "KONI",
+  "name": "PicaVolt",
+  "short_name": "PicaVolt",
   "description": "Control de la tensió del pastor elèctric",
   "lang": "ca",
   "start_url": "./?app=1",

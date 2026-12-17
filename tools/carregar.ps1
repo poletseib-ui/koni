@@ -2,7 +2,7 @@
 # KONI · Carregar un equip per USB: firmware + configuració + prova de banc
 #
 # Ús (a la carpeta koni, amb el TTGO connectat per USB i la SIM posada):
-#   powershell -ExecutionPolicy Bypass -File tools\carregar.ps1 KONI-XXXXX
+#   powershell -ExecutionPolicy Bypass -File tools\carregar.ps1 PV-XXXXX
 #
 # Opcions:
 #   -Port COM4      si hi ha més d'un port sèrie
@@ -11,7 +11,7 @@
 #   -Monitor        només escolta què diu l'equip (Ctrl+C per sortir)
 #
 # Abans cal haver creat l'equip (simulador › + Nou equip, o node tools/new-device.mjs).
-# El token, l'APN i el PIN es llegeixen de tools\devices\KONI-XXXXX.env (ignorat per git)
+# El token, l'APN i el PIN es llegeixen de tools\devices\PV-XXXXX.env (ignorat per git)
 # i no s'escriuen mai per pantalla. L'APN i el PIN els escriu en Pol la primera vegada.
 # =====================================================================
 param(
@@ -96,7 +96,7 @@ if ($Monitor) {
 }
 
 # --- Dades de l'equip -----------------------------------------------------
-if ($Code -notmatch '^KONI-[A-Z0-9]{5}$') { Stop-Koni "Indica el codi de l'equip, per exemple: tools\carregar.ps1 KONI-ABCDE" }
+if ($Code -notmatch '^PV-[A-Z0-9]{5}$') { Stop-Koni "Indica el codi de l'equip, per exemple: tools\carregar.ps1 PV-ABCDE" }
 $envPath = Join-Path $root "tools\devices\$Code.env"
 if (-not (Test-Path $envPath)) { Stop-Koni "No trobo $Code a tools\devices. Crea'l abans (simulador › + Nou equip)." }
 
@@ -171,7 +171,7 @@ if ($net) { Write-Host ("  " + ($net -replace '^\[KONI\] ', '')) }
 if ($netApn) { Write-Host ("  " + ($netApn -replace '^\[KONI\] ', '')) }
 if ($kv) { Write-Ok ("Mesura: " + ($kv -replace '^\[KONI\] Tensio: ', '')) }
 
-# Apunta al simulador (tools\devices\KONI-XXXXX.prep.json) que el TTGO està carregat i ha passat la prova de banc
+# Apunta al simulador (tools\devices\PV-XXXXX.prep.json) que el TTGO està carregat i ha passat la prova de banc
 function Save-Prep([string]$netLine, [string]$rssi) {
   $prepPath = Join-Path $root "tools\devices\$Code.prep.json"
   $prep = $null

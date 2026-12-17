@@ -1,10 +1,10 @@
-// KONI · Enviament de notificacions push (Web Push amb claus VAPID)
+// PicaVolt · Enviament de notificacions push (Web Push amb claus VAPID)
 // Les claus són secrets de Supabase: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
 // La pública també és a web/config.js (és pública per disseny).
 
 import webpush from "web-push";
 
-const APP_URL = "https://poletseib-ui.github.io/koni/";
+const APP_URL = "https://poletseib-ui.github.io/picavolt/";
 
 let ready = false;
 function setup(): boolean {

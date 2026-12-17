@@ -1,8 +1,8 @@
-// KONI · Enllaç d'alta d'un equip (per fer el QR de la targeta)
+// PicaVolt · Enllaç d'alta d'un equip (per fer el QR de la targeta)
 //
 // Ús (a la carpeta koni):
 //   node tools/alta-link.mjs <CODI> [base]
-//   base per defecte: https://poletseib-ui.github.io/koni/
+//   base per defecte: https://poletseib-ui.github.io/picavolt/
 //   per provar en local: http://localhost:5500/
 //
 // Desa a tools/devices/ (fora de git):

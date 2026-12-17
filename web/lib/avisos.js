@@ -1,4 +1,4 @@
-// KONI · Avisos al mòbil (notificacions push). Estratègia: firmware/ESTRATEGIA.md
+// PicaVolt · Avisos al mòbil (notificacions push). Estratègia: firmware/ESTRATEGIA.md
 // Cada mòbil que els activa desa la seva subscripció a Supabase. Quins avisos vol rebre
 // cada persona (diari, canvis de 2 kV, llindar) es tria equip per equip.
 
@@ -37,7 +37,7 @@ async function saveSubscription(sub) {
  *   on          rep avisos
  *   off         es poden activar
  *   denied      l'usuari els ha bloquejat al mòbil o al navegador
- *   ios-install iPhone: cal afegir KONI a la pantalla d'inici
+ *   ios-install iPhone: cal afegir PicaVolt a la pantalla d'inici
  *   unsupported aquest navegador no en pot rebre
  */
 export async function pushStatus() {

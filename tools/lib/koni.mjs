@@ -1,4 +1,4 @@
-// KONI · Funcions compartides de les eines locals (tools/).
+// PicaVolt · Funcions compartides de les eines locals (tools/).
 // Els secrets dels equips viuen a tools/devices/ (fora de git) i no surten mai d'aquest ordinador.
 
 import { execFile } from "node:child_process";
@@ -11,10 +11,10 @@ import { randomUUID } from "node:crypto";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const DEVICES_DIR = join(ROOT, "tools", "devices");
 export const INGEST_URL = "https://jgezrgwblmnhvtemmrxr.supabase.co/functions/v1/ingest";
-export const PUBLIC_BASE = "https://poletseib-ui.github.io/koni/";
+export const PUBLIC_BASE = "https://poletseib-ui.github.io/picavolt/";
 export const LOCAL_BASE = "http://localhost:5500/";
 
-const CODE_RE = /^KONI-[A-Z0-9]{4,8}$/;
+const CODE_RE = /^PV-[A-Z0-9]{4,8}$/;
 export const isCode = (code) => typeof code === "string" && CODE_RE.test(code);
 
 function assertCode(code) {

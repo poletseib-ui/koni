@@ -1,4 +1,4 @@
-// KONI · Gestió d'equips (només local; abans «Simulador»). Parla amb tools/sim/server.mjs.
+// PicaVolt · Gestió d'equips (només local; abans «Simulador»). Parla amb tools/sim/server.mjs.
 import QRCode from "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm";
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +22,7 @@ const fmtKv = (v) => (v === null || v === undefined ? "—" : `${Number(v).toLoc
 const fmtWhen = (iso) => (iso ? new Date(iso).toLocaleString("ca-ES", { dateStyle: "short", timeStyle: "medium" }) : "—");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const base = () => $("baseSelect").value;
-const webBase = () => (base() === "local" ? "http://localhost:5500/" : "https://poletseib-ui.github.io/koni/");
+const webBase = () => (base() === "local" ? "http://localhost:5500/" : "https://poletseib-ui.github.io/picavolt/");
 
 async function api(path, options = {}) {
   const res = await fetch(`/api/${path}`, {
@@ -277,7 +277,7 @@ async function toggleBlock(code, blockedNow) {
     body = { blocked: false };
   } else {
     const reason = prompt(`Bloquejar ${code}\n\nL'equip continuarà enviant i es desaran les lectures, però la finca no les veurà `
-      + "ni rebrà avisos: veurà «Equip desactivat, parla amb KONI».\n\nMotiu (només el veus tu):", "Impagament");
+      + "ni rebrà avisos: veurà «Equip desactivat, parla amb PicaVolt».\n\nMotiu (només el veus tu):", "Impagament");
     if (reason === null) return false;
     body = { blocked: true, reason };
   }

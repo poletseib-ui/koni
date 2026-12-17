@@ -1,4 +1,4 @@
-// KONI · App
+// PicaVolt · App
 //   #            llista d'equips
 //   #<id>        un equip: tensió actual, dades 24 h, historial (10 en 10) i ajustos
 //   #config      menú i configuració: finca, família, equips, compte, suport
@@ -172,7 +172,7 @@ const toReading = (r) => ({
 });
 
 async function loadSummaries() {
-  // Equip desactivat per KONI (blocked_at): la base de dades no en dona lectures; ni ho demanem.
+  // Equip desactivat per PicaVolt (blocked_at): la base de dades no en dona lectures; ni ho demanem.
   const results = await Promise.all(state.devices.map((d) =>
     d.blocked_at ? { data: [] } : readingsQuery(d).limit(1)));
   state.devices.forEach((d, i) => {
@@ -231,7 +231,7 @@ async function loadDay() {
 // Barra superior i vistes
 // ---------------------------------------------------------------------------
 
-function setTop({ eyebrow = "KONI", title = "", back = false }) {
+function setTop({ eyebrow = "PicaVolt", title = "", back = false }) {
   $("topEyebrow").textContent = eyebrow;
   $("topTitle").textContent = title;
   $("backButton").classList.toggle("ghost", !back);
@@ -266,7 +266,7 @@ const FARM_ICON = `<svg viewBox="0 0 32 32" fill="currentColor" fill-rule="eveno
 
 function renderMenu() {
   setTop({ title: "" });
-  document.title = "KONI";
+  document.title = "PicaVolt";
   showView("menuView");
 
   $("farmList").innerHTML = accountReminder() + alertsReminder() + state.farms.map((farm) => {
@@ -377,8 +377,8 @@ async function showDevice(device) {
   }
 
   const farm = farmOf(device);
-  setTop({ eyebrow: "KONI", title: farm?.name ?? "", back: true });
-  document.title = `${deviceLabel(device)} · KONI`;
+  setTop({ eyebrow: "PicaVolt", title: farm?.name ?? "", back: true });
+  document.title = `${deviceLabel(device)} · PicaVolt`;
   showView("deviceView");
 
   $("deviceFarm").textContent = farm?.name ?? "";
@@ -442,13 +442,13 @@ function renderAlertPrefs() {
       box.innerHTML = `<button class="small" type="button" data-action="push-on" style="margin-top:16px">Activar els avisos en aquest mòbil</button>`;
       break;
     case "denied":
-      box.innerHTML = `<p class="muted small" style="margin-top:14px">Has bloquejat els avisos de KONI. Per rebre'ls, permet les notificacions de KONI als ajustos del mòbil.</p>`;
+      box.innerHTML = `<p class="muted small" style="margin-top:14px">Has bloquejat els avisos de PicaVolt. Per rebre'ls, permet les notificacions de PicaVolt als ajustos del mòbil.</p>`;
       break;
     case "ios-install":
-      box.innerHTML = `<p class="muted small" style="margin-top:14px">A l'iPhone, els avisos només arriben si obres KONI des de la pantalla d'inici (Compartir › Afegir a la pantalla d'inici).</p>`;
+      box.innerHTML = `<p class="muted small" style="margin-top:14px">A l'iPhone, els avisos només arriben si obres PicaVolt des de la pantalla d'inici (Compartir › Afegir a la pantalla d'inici).</p>`;
       break;
     default:
-      box.innerHTML = state.push ? `<p class="muted small" style="margin-top:14px">Aquest navegador no pot rebre avisos. Obre KONI amb Chrome o instal·la l'app.</p>` : "";
+      box.innerHTML = state.push ? `<p class="muted small" style="margin-top:14px">Aquest navegador no pot rebre avisos. Obre PicaVolt amb Chrome o instal·la l'app.</p>` : "";
   }
 }
 
@@ -486,7 +486,7 @@ async function loadMembers(farmId, force = false) {
 }
 
 function whoName(userId, farmId) {
-  if (!userId) return "KONI";
+  if (!userId) return "PicaVolt";
   const members = state.members[farmId];
   if (!members) return "";
   const m = members.find((x) => x.user_id === userId);
@@ -556,7 +556,7 @@ async function refreshDevice() {
 function renderDevice() {
   const device = state.selected;
   const latest = state.latest;
-  // Desactivat per KONI: només es veu el nom i el missatge (koni.css amaga la resta)
+  // Desactivat per PicaVolt: només es veu el nom i el missatge (koni.css amaga la resta)
   $("deviceView").classList.toggle("blocked", !!device.blocked_at);
   $("blockedHelp").href = whatsappUrl(`Hola! El meu equip ${device.code} surt desactivat.`, SUPPORT_WHATSAPP);
   $("blockedHelp").hidden = !SUPPORT_WHATSAPP;
@@ -889,7 +889,7 @@ $("saveThresholdButton").addEventListener("click", async () => {
 
 async function showConfig() {
   setTop({ title: "Configuració", back: true });
-  document.title = "Configuració · KONI";
+  document.title = "Configuració · PicaVolt";
   showView("configView");
   const lists = await Promise.all(state.farms.map((f) => supabase.rpc("farm_members_list", { p_farm_id: f.id })));
   state.farms.forEach((f, i) => (state.members[f.id] = lists[i].data ?? []));
@@ -948,7 +948,7 @@ function renderConfig() {
             <span class="row-actions"><button class="small secondary" type="button" data-action="open-device" data-device="${d.id}">Obrir</button></span>
           </div>`).join("") || '<div class="row muted">Cap equip encara.</div>'}
       </div>
-      <a class="button" style="margin-top:8px" href="${whatsappUrl(`Hola! Sóc de ${farm.name}. Voldria un equip KONI nou.`, SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">Demanar un equip nou</a>
+      <a class="button" style="margin-top:8px" href="${whatsappUrl(`Hola! Sóc de ${farm.name}. Voldria un equip PicaVolt nou.`, SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">Demanar un equip nou</a>
       <a class="button secondary" href="alta.html">Afegir un equip amb codi</a>`;
   }).join("");
 
@@ -959,8 +959,8 @@ function renderConfig() {
     <section class="card">
       ${user.email
         ? `<p><strong>Correu guardat</strong></p><p class="muted small">${EMAIL_LOGIN
-            ? `Si canvies de mòbil, instal·la KONI, toca «Ja tinc compte» i entra amb ${escapeHtml(user.email)}.`
-            : `${escapeHtml(user.email)}. Si canvies de mòbil, demana a la família que et torni a convidar o escriu a KONI.`}</p>`
+            ? `Si canvies de mòbil, instal·la PicaVolt, toca «Ja tinc compte» i entra amb ${escapeHtml(user.email)}.`
+            : `${escapeHtml(user.email)}. Si canvies de mòbil, demana a la família que et torni a convidar o escriu a PicaVolt.`}</p>`
         : `${user.new_email ? `<div class="notice" style="margin:0 0 12px">Pendent de confirmar: obre l'enllaç que t'hem enviat a <strong>${escapeHtml(user.new_email)}</strong>.</div>` : ""}
            <p><strong>Guarda el teu correu</strong></p>
            <p class="muted small">${EMAIL_LOGIN
@@ -974,7 +974,7 @@ function renderConfig() {
     </section>
 
     <div class="section-title"><span class="label">Suport</span></div>
-    <a class="button secondary" href="${whatsappUrl("Hola! Tinc un dubte amb KONI.", SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">Escriure a KONI per WhatsApp</a>
+    <a class="button secondary" href="${whatsappUrl("Hola! Tinc un dubte amb PicaVolt.", SUPPORT_WHATSAPP)}" target="_blank" rel="noopener">Escriure a PicaVolt per WhatsApp</a>
 
     <div class="section-title"><span class="label">App</span><span class="label" id="appVersion"></span></div>
     <button class="secondary" type="button" data-action="news">Veure les novetats</button>`;
@@ -1040,7 +1040,7 @@ $("configView").addEventListener("click", async (e) => {
     const farm = state.farms.find((f) => f.id === farmId);
     const link = `${appUrl("alta.html")}?c=${code}`;
     const pretty = `${code.slice(0, 5)}-${code.slice(5)}`;
-    const message = `Hola ${name}! T'he convidat a veure els equips KONI de ${farm.name}. Obre aquest enllaç per instal·lar l'app: ${link} (codi ${pretty}, caduca en 7 dies)`;
+    const message = `Hola ${name}! T'he convidat a veure els equips PicaVolt de ${farm.name}. Obre aquest enllaç per instal·lar l'app: ${link} (codi ${pretty}, caduca en 7 dies)`;
     $(`inviteResult-${farmId}`).innerHTML = `
       <div class="notice ok">Invitació per a <strong>${escapeHtml(name)}</strong> · codi <span class="mono">${pretty}</span> · caduca en 7 dies, un sol ús.</div>
       <div class="button-row">
@@ -1087,11 +1087,11 @@ const login = { email: "" };
 
 function showLogin() {
   setTop({ title: "Entrar", back: true });
-  document.title = "Entrar · KONI";
+  document.title = "Entrar · PicaVolt";
   showView("loginView");
   $("loginEmailStep").hidden = false;
   $("loginCodeStep").hidden = true;
-  $("loginHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-", SUPPORT_WHATSAPP);
+  $("loginHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a PicaVolt. La referència del meu equip és PV-", SUPPORT_WHATSAPP);
   $("loginEmail").focus();
 }
 
@@ -1110,7 +1110,7 @@ async function sendLoginCode() {
   $("loginSend").disabled = $("loginResend").disabled = false;
   if (error) {
     const text = error.code === "otp_disabled" || /signups not allowed/i.test(error.message ?? "")
-      ? "No hi ha cap compte KONI amb aquest correu. Comprova que està ben escrit."
+      ? "No hi ha cap compte PicaVolt amb aquest correu. Comprova que està ben escrit."
       : error.status === 429 || /rate limit|seconds/i.test(error.message ?? "")
         ? "Espera un minut abans de demanar un altre codi."
         : "No s'ha pogut enviar el codi. Torna-ho a provar.";
@@ -1149,7 +1149,7 @@ function showWelcome() {
   $("loginStart").hidden = !EMAIL_LOGIN;
   $("codeStart").classList.toggle("secondary", EMAIL_LOGIN);
   $("recoverHint").hidden = EMAIL_LOGIN;
-  $("welcomeHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-", SUPPORT_WHATSAPP);
+  $("welcomeHelp").href = whatsappUrl("Hola! He canviat de mòbil i no puc entrar a PicaVolt. La referència del meu equip és PV-", SUPPORT_WHATSAPP);
   $("welcome").hidden = false;
 }
 
@@ -1277,11 +1277,12 @@ setInterval(() => {
   state.push = await pushStatus().catch(() => "unsupported");
   syncPush();
 
-  // QR de l'etiqueta: ?equip=KONI-XXXXX obre aquell equip
+  // QR de l'etiqueta: ?equip=PV-XXXXX obre aquell equip
   const params = new URLSearchParams(location.search);
-  const byCode = params.get("equip");
+  // Les etiquetes d'abans del canvi de nom porten KONI-XXXXX: ara l'equip es diu PV-XXXXX
+  const byCode = params.get("equip")?.toUpperCase().replace(/^KONI-/, "PV-");
   if (byCode) {
-    const device = state.devices.find((d) => d.code === byCode.toUpperCase());
+    const device = state.devices.find((d) => d.code === byCode);
     history.replaceState(null, "", location.pathname + (device ? `#${device.id}` : ""));
     if (!device) toast("Aquest equip no és de cap de les teves finques");
   }

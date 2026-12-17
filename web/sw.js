@@ -1,8 +1,8 @@
-// KONI · Service worker
+// PicaVolt · Service worker
 // Estratègia: xarxa primer (sempre la versió publicada més nova) i còpia local si no hi ha cobertura.
 // Les crides a Supabase no passen per aquí (són d'un altre domini).
 
-const CACHE = "koni-shell-v20";
+const CACHE = "koni-shell-v21";
 const SHELL = [
   "./", "index.html", "alta.html", "koni.css", "app.js", "alta.js",
   "lib/supabase.js", "lib/pwa.js", "lib/avisos.js", "config.js", "joc.js", "manifest.webmanifest",
@@ -51,7 +51,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data?.text() };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "KONI", {
+    self.registration.showNotification(data.title || "PicaVolt", {
       body: data.body || "",
       tag: data.tag || undefined,
       icon: "icons/icon-192.png",

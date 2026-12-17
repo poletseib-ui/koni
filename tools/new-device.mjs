@@ -1,4 +1,4 @@
-// KONI · Alta d'un equip nou (des del teu ordinador)
+// PicaVolt · Alta d'un equip nou (des del teu ordinador)
 //
 // Ús (a la carpeta koni):
 //   node tools/new-device.mjs

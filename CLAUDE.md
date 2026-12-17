@@ -1,9 +1,9 @@
-# KONI · context per a Claude
+# PicaVolt · context per a Claude
 
 Monitor de tensió del pastor elèctric. Equip LILYGO T-A7670E (ESP32 + mòdem 4G) que envia lectures a Supabase, i app web (PWA) per al pagès a GitHub Pages. El README explica l'estructura, el simulador, com publicar i com recuperar l'accés d'un client: llegeix-lo primer.
 
-- Repo: aquesta carpeta (`C:\Users\Pol\Desktop\koni`) → https://github.com/poletseib-ui/koni (**públic**), branca `main`.
-- App: https://poletseib-ui.github.io/koni/ (es publica sola amb cada push que toca `web/`).
+- Repo: aquesta carpeta (`C:\Users\Pol\Desktop\koni`) → https://github.com/poletseib-ui/picavolt (**públic**), branca `main`.
+- App: https://poletseib-ui.github.io/picavolt/ (es publica sola amb cada push que toca `web/`).
 - Supabase: projecte `koni`, ref `jgezrgwblmnhvtemmrxr` (Frankfurt).
 - `C:\Users\Pol\Desktop\1_KONI_v0_6` és el projecte original dels cosins (sketch Arduino + ThingSpeak). Només de referència: no s'hi toca res i no se'n citen les claus.
 
@@ -20,11 +20,11 @@ Monitor de tensió del pastor elèctric. Equip LILYGO T-A7670E (ESP32 + mòdem 4
 
 ## Ordres útils (Windows, Git Bash)
 
-- Gestió KONI (abans «Simulador») i web local: accés directe «Gestió KONI» de l'escriptori (`tools/gestio.ps1`, reinicia el servidor) o `node tools/sim/server.mjs` → http://localhost:5500/ (app) i /sim/ (equips, TTGO virtual, bloquejar/esborrar, tauler).
+- Gestió PicaVolt (abans «Simulador») i web local: accés directe «Gestió PicaVolt» de l'escriptori (`tools/gestio.ps1`, reinicia el servidor) o `node tools/sim/server.mjs` → http://localhost:5500/ (app) i /sim/ (equips, TTGO virtual, bloquejar/esborrar, tauler).
 - Aplicar migracions: `npx.cmd supabase db push --remote --yes`
 - SQL directe: `npx.cmd supabase db query --remote --yes --output-format json --file "$(cygpath -w fitxer.sql)"`
-- Enllaç de recuperació per a un client: `node tools/admin/recuperar.mjs KONI-XXXXX`
-- Lectura de prova: `node tools/simulate-device.mjs KONI-XXXXX 4.5`
+- Enllaç de recuperació per a un client: `node tools/admin/recuperar.mjs PV-XXXXX`
+- Lectura de prova: `node tools/simulate-device.mjs PV-XXXXX 4.5`
 
 ## Com està fet
 
@@ -40,7 +40,7 @@ Monitor de tensió del pastor elèctric. Equip LILYGO T-A7670E (ESP32 + mòdem 4
 
 - `firmware/koni/koni.ino` (Arduino, ESP32 core 3.x, FQBN `esp32:esp32:esp32`). Fa el que diu `firmware/ESTRATEGIA.md`: mesura cada hora, envia a les 8:00 i a les 14:00 i fora d'hora pels nivells 2 i 3.
 - **Només mòbil, sense codi WiFi.** Mòdem A7670E amb ordres AT i el client HTTP(S) del mòdem. El mateix firmware per a tots els equips.
-- Token, APN i PIN **no són al codi**: els carrega `tools\carregar.ps1 KONI-XXXXX` per USB a la NVS, i es guarden a `tools/devices/KONI-XXXXX.env`. L'APN i el PIN els escriu en Pol. Si el PIN falla, el firmware no el torna a provar fins que se'n carregui un de nou.
+- Token, APN i PIN **no són al codi**: els carrega `tools\carregar.ps1 PV-XXXXX` per USB a la NVS, i es guarden a `tools/devices/PV-XXXXX.env`. L'APN i el PIN els escriu en Pol. Si el PIN falla, el firmware no el torna a provar fins que se'n carregui un de nou.
 - `carregar.ps1` compila amb l'`arduino-cli` de l'Arduino IDE, carrega, configura i fa la prova de banc. Opcions: `-NomesConfig`, `-CanviarSim`, `-Monitor`.
 - Contracte: `ingest` v2, documentat a la capçalera de `supabase/functions/ingest/index.ts`.
 - Pendent: validar el certificat del servidor (ara TLS sense comprovar-lo) i mesurar el consum real.

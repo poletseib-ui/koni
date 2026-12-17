@@ -1,4 +1,4 @@
-// KONI · avisos
+// PicaVolt · avisos
 // La crida una tasca de la base de dades cada hora (pg_cron, migració notificacions_push).
 //   1. Busca equips donats d'alta que fa 2 dies que no envien dades i en crea l'avís.
 //   2. Envia els avisos de les últimes 24 h que encara no s'han pogut enviar.

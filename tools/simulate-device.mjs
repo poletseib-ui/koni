@@ -1,9 +1,9 @@
-// KONI · Simulador d'equip
+// PicaVolt · Simulador d'equip
 // Envia una lectura com ho farà l'equip real, sense tocar el firmware.
 //
 // Ús (a la carpeta koni):
 //   node tools/simulate-device.mjs <CODI> [kV]
-//   node tools/simulate-device.mjs KONI-7F3K9 0
+//   node tools/simulate-device.mjs PV-7F3K9 0
 //
 // Llegeix la clau de l'equip de tools/devices/<CODI>.env (creat per new-device.mjs).
 

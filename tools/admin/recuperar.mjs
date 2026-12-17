@@ -1,7 +1,7 @@
-// KONI · Recuperar l'accés d'un client que ha canviat de mòbil o ha esborrat l'app.
+// PicaVolt · Recuperar l'accés d'un client que ha canviat de mòbil o ha esborrat l'app.
 //
-//   node tools/admin/recuperar.mjs KONI-XXXXX           enllaç a l'app publicada
-//   node tools/admin/recuperar.mjs KONI-XXXXX --local   enllaç al simulador local
+//   node tools/admin/recuperar.mjs PV-XXXXX           enllaç a l'app publicada
+//   node tools/admin/recuperar.mjs PV-XXXXX --local   enllaç al simulador local
 //
 // Genera un enllaç d'un sol ús (48 h) que dona accés com a PROPIETARI a la finca de l'equip.
 // Abans d'enviar-lo, comprova que qui t'ho demana és realment el client.
@@ -13,7 +13,7 @@ const code = (args.find((a) => !a.startsWith("--")) ?? "").toUpperCase();
 const base = args.includes("--local") ? LOCAL_BASE : PUBLIC_BASE;
 
 if (!isCode(code)) {
-  console.error("Ús: node tools/admin/recuperar.mjs KONI-XXXXX [--local]");
+  console.error("Ús: node tools/admin/recuperar.mjs PV-XXXXX [--local]");
   process.exit(1);
 }
 
@@ -25,7 +25,7 @@ try {
   link.searchParams.set("c", row.code);
   const pretty = `${row.code.slice(0, 5)}-${row.code.slice(5)}`;
   const message =
-    `Hola! Aquí tens l'enllaç per tornar a entrar a KONI (${row.farm_name}). ` +
+    `Hola! Aquí tens l'enllaç per tornar a entrar a PicaVolt (${row.farm_name}). ` +
     `Obre'l al mòbil nou: ${link.href} (codi ${pretty}, caduca en 48 hores i només es pot fer servir un cop).`;
 
   console.log(`\nEquip:   ${code} · ${row.device_name ?? "sense nom"}`);

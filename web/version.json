@@ -1,7 +1,9 @@
 {
-  "version": "0.15.1",
-  "date": "2026-12-16",
+  "version": "0.16.0",
+  "date": "2026-12-17",
   "notes": [
-    "Els llamps es posen taronja quan fa més de 2 dies que no arriben dades, encara que l'última lectura fos baixa: amb dades tan velles no et pots refiar del valor."
+    "KONI ara es diu PicaVolt. Tot funciona igual: només canvia el nom.",
+    "Les referències dels equips ara comencen per PV- (per exemple PV-5Z96A).",
+    "El botó de WhatsApp ja t'escriu directament amb nosaltres."
   ]
 }

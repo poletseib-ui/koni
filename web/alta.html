@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1f0c">
-  <title>Alta KONI</title>
+  <title>Alta PicaVolt</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="KONI">
+  <meta name="apple-mobile-web-app-title" content="PicaVolt">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
     // Es guarda la invitació d'instal·lar (Android/Chrome) per mostrar el nostre botó.
@@ -28,7 +28,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg>
       </a>
       <div>
-        <div class="brand">KONI</div>
+        <div class="brand">PicaVolt</div>
         <h1 id="pageTitle">Alta d'un equip</h1>
       </div>
     </header>
@@ -44,11 +44,11 @@
     <!-- 0. Instal·lar l'app -->
     <section class="card" id="step-instal" hidden>
       <img class="app-icon" src="icons/icon-192.png" alt="">
-      <h2 style="text-align:center">Instal·la l'app KONI</h2>
+      <h2 style="text-align:center">Instal·la l'app PicaVolt</h2>
       <p class="muted" style="text-align:center">La tindràs a la pantalla d'inici com qualsevol altra app i hi rebràs els avisos del pastor.</p>
 
       <div id="instalAndroid" hidden>
-        <button id="instalButton" type="button">Instal·lar KONI</button>
+        <button id="instalButton" type="button">Instal·lar PicaVolt</button>
       </div>
 
       <div id="instalIos" hidden>
@@ -57,7 +57,7 @@
             <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             a la barra de Safari.</li>
           <li>Tria <strong>Afegeix a la pantalla d'inici</strong>.</li>
-          <li>Obre <strong>KONI</strong> i escriu aquest codi d'alta:</li>
+          <li>Obre <strong>PicaVolt</strong> i escriu aquest codi d'alta:</li>
         </ol>
         <div class="code-box" id="instalCode"></div>
       </div>
@@ -66,13 +66,13 @@
         <p>Obre el menú del navegador <strong>⋮</strong> i tria <strong>Instal·lar aplicació</strong> o <strong>Afegir a la pantalla d'inici</strong>.</p>
       </div>
 
-      <div class="notice" id="instalDone" hidden>✅ KONI instal·lada. Obre-la des de la pantalla d'inici i l'alta continuarà allà.</div>
+      <div class="notice" id="instalDone" hidden>✅ PicaVolt instal·lada. Obre-la des de la pantalla d'inici i l'alta continuarà allà.</div>
 
-      <button class="secondary" id="haveAppButton" type="button">Ja tinc l'app KONI</button>
+      <button class="secondary" id="haveAppButton" type="button">Ja tinc l'app PicaVolt</button>
 
       <!-- iPhone: avís abans de continuar al navegador (allà no es veu la finca de l'app) -->
       <div class="notice" id="instalWarn" hidden>
-        <strong>Ja tens l'app KONI amb la teva finca?</strong> Toca «Ja tinc l'app KONI»: si continues aquí, l'equip anirà a una finca nova.
+        <strong>Ja tens l'app PicaVolt amb la teva finca?</strong> Toca «Ja tinc l'app PicaVolt»: si continues aquí, l'equip anirà a una finca nova.
         <button class="small secondary" id="instalWarnContinue" type="button" style="margin-top:10px">És el meu primer equip: continuar aquí</button>
       </div>
 
@@ -86,7 +86,7 @@
       <p class="muted" style="text-align:center">Així l'equip va a la finca que ja tens.</p>
       <ol class="howto">
         <li>Copia el codi d'alta.</li>
-        <li>Obre <strong>KONI</strong> i toca <strong>+ Afegir un equip</strong>.</li>
+        <li>Obre <strong>PicaVolt</strong> i toca <strong>+ Afegir un equip</strong>.</li>
         <li>Toca <strong>Enganxar el codi</strong>, o bé <strong>Escanejar el QR</strong> i torna a escanejar la targeta.</li>
       </ol>
       <div class="code-box" id="tincCode"></div>
@@ -115,9 +115,9 @@
       <p class="muted">Aquesta targeta ja s'ha fet servir per donar d'alta l'equip. Si és teu i has canviat de mòbil o has esborrat l'app:</p>
       <ul class="howto" style="margin:10px 0 0">
         <li>Demana a algú de la família que et torni a convidar des del seu menú.</li>
-        <li>O escriu a KONI amb la referència de l'equip i t'enviarem un enllaç per recuperar l'accés.</li>
+        <li>O escriu a PicaVolt amb la referència de l'equip i t'enviarem un enllaç per recuperar l'accés.</li>
       </ul>
-      <a class="button" id="usatHelp" href="#" target="_blank" rel="noopener">Escriure a KONI per WhatsApp</a>
+      <a class="button" id="usatHelp" href="#" target="_blank" rel="noopener">Escriure a PicaVolt per WhatsApp</a>
       <a class="button secondary" id="usatLogin" href="./?entrar" hidden>Entrar amb el correu</a>
     </section>
 
@@ -168,7 +168,7 @@
     <section class="card" id="step-prova" hidden>
       <h2>Prova</h2>
       <div id="provaWaiting">
-        <p><strong>Prem el botó del KONI.</strong></p>
+        <p><strong>Prem el botó del PicaVolt.</strong></p>
         <p class="muted">L'equip s'engega, mesura el fil i envia la lectura. Sol trigar 2-3 minuts.</p>
         <div class="spinner" role="status" aria-label="Carregant"><i></i><i></i><i></i></div>
         <p class="muted" style="text-align:center">Esperant lectura... <span class="timer" id="provaTimer">0:00</span></p>
@@ -217,8 +217,8 @@
       <div class="done-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h2 style="text-align:center" id="fetTitle">Tot a punt!</h2>
       <p class="muted" style="text-align:center" id="fetSummary"></p>
-      <div class="notice" id="fetPending" hidden>Quan siguis al fil, obre KONI i toca <strong>Instal·lar</strong> a la fitxa de l'equip.</div>
-      <a class="button" href="./">Obrir KONI</a>
+      <div class="notice" id="fetPending" hidden>Quan siguis al fil, obre PicaVolt i toca <strong>Instal·lar</strong> a la fitxa de l'equip.</div>
+      <a class="button" href="./">Obrir PicaVolt</a>
     </section>
   </main>
 

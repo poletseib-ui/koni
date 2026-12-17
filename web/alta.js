@@ -1,4 +1,4 @@
-// KONI · Alta d'un equip amb el QR de la targeta d'alta
+// PicaVolt · Alta d'un equip amb el QR de la targeta d'alta
 // Flux: instal·lar l'app → codi → finca i nom → muntatge (opcional) → prova → llindar → correu → fet
 // Mode instal·lació (alta.html?d=<id>): equip ja registrat → muntatge → prova → llindar → fet
 // Invitació de la família (mateix camp de codi): codi → entrar a la finca → correu → fet
@@ -77,7 +77,7 @@ async function checkCode(code) {
     $("codeInput").value = state.claimCode;
     showError("codeError", error
       ? "No s'ha pogut comprovar el codi. Torna-ho a provar."
-      : "Aquest codi no és vàlid o ja s'ha utilitzat. Si ja has fet l'alta, obre l'app KONI.");
+      : "Aquest codi no és vàlid o ja s'ha utilitzat. Si ja has fet l'alta, obre l'app PicaVolt.");
     return;
   }
 
@@ -93,7 +93,7 @@ async function checkUsed(code) {
   if (!data) return false;
   localStorage.removeItem(PENDING_CLAIM_KEY);
   $("pageTitle").textContent = "Equip ja registrat";
-  $("usatHelp").href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent("Hola! He canviat de mòbil i no puc entrar a KONI. La referència del meu equip és KONI-")}`;
+  $("usatHelp").href = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent("Hola! He canviat de mòbil i no puc entrar a PicaVolt. La referència del meu equip és PV-")}`;
   $("usatLogin").hidden = !EMAIL_LOGIN;
   show("step-usat");
   $("progress").innerHTML = "";
@@ -446,7 +446,7 @@ $("haveAppButton").addEventListener("click", async () => {
   try {
     if (await getSession()) farms = (await supabase.from("farms").select("id").limit(1)).data ?? [];
   } catch { /* sense connexió: millor fer-ho des de l'app */ }
-  busy($("haveAppButton"), false, "Ja tinc l'app KONI");
+  busy($("haveAppButton"), false, "Ja tinc l'app PicaVolt");
   if (farms.length) return startAlta(state.claimCode);
   $("tincCode").textContent = formatClaim(state.claimCode);
   show("step-tinc");
@@ -457,7 +457,7 @@ const formatClaim = (code) => (code.length === 10 ? `${code.slice(0, 5)}-${code.
 $("tincCopy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(state.claimCode);
-    $("tincCopy").textContent = "Copiat ✓ Ara obre KONI";
+    $("tincCopy").textContent = "Copiat ✓ Ara obre PicaVolt";
   } catch {
     getSelection().selectAllChildren($("tincCode")); // si no es pot copiar, el deixem seleccionat
     $("tincCopy").textContent = "Mantén premut el codi i copia'l";

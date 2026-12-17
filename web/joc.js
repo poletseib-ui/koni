@@ -1,4 +1,4 @@
-// KONI · Joc de la pantalla "No arriben les dades": la vaca salta el pastor elèctric.
+// PicaVolt · Joc de la pantalla "No arriben les dades": la vaca salta el pastor elèctric.
 // Es carrega només quan surt aquesta pantalla (i queda a la memòria cau del service worker per quan no hi ha cobertura).
 // Només consumeix mentre s'hi juga: quan perds, canvies de pestanya o surt de la pantalla, s'atura.
 (function () {

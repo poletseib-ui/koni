@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1f0c">
-  <title>KONI</title>
+  <title>PicaVolt</title>
   <link rel="stylesheet" href="koni.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="KONI">
+  <meta name="apple-mobile-web-app-title" content="PicaVolt">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script>
     // Temps d'espera de la càrrega. Aquí i no a app.js: si no hi ha cobertura, potser ni app.js arriba a carregar.
@@ -65,7 +65,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <div class="title">
-        <span class="wordmark" id="topEyebrow">KONI</span>
+        <span class="wordmark" id="topEyebrow">PicaVolt</span>
         <strong id="topTitle"></strong>
       </div>
       <button class="icon-button" id="menuButton" type="button" aria-label="Configuració" hidden>
@@ -74,7 +74,7 @@
     </header>
 
     <div class="banner" id="updateBanner" hidden>
-      <span>Hi ha una versió nova de KONI.</span>
+      <span>Hi ha una versió nova de PicaVolt.</span>
       <button id="updateButton" type="button">Actualitzar</button>
     </div>
 
@@ -100,12 +100,12 @@
     <!-- Sense sessió -->
     <section id="welcome" class="card center" hidden>
       <img class="app-icon" src="icons/icon-192.png" alt="">
-      <h2>Benvingut a KONI</h2>
+      <h2>Benvingut a PicaVolt</h2>
       <p class="muted">Control de la tensió del pastor elèctric.</p>
       <button id="loginStart" type="button" hidden>Ja tinc compte</button>
       <a class="button" id="codeStart" href="alta.html">Tinc un codi</a>
       <p class="muted small">Codi d'un equip nou, invitació de la família o enllaç de recuperació.</p>
-      <p class="muted small" id="recoverHint" style="margin-top:14px">Has canviat de mòbil? Demana a algú de la família que et torni a convidar, o <a id="welcomeHelp" href="#" target="_blank" rel="noopener">escriu a KONI</a> amb la referència de l'equip (KONI-XXXXX).</p>
+      <p class="muted small" id="recoverHint" style="margin-top:14px">Has canviat de mòbil? Demana a algú de la família que et torni a convidar, o <a id="welcomeHelp" href="#" target="_blank" rel="noopener">escriu a PicaVolt</a> amb la referència de l'equip (PV-XXXXX).</p>
     </section>
 
     <!-- Entrar amb el correu (mòbil nou o app esborrada) -->
@@ -118,7 +118,7 @@
         <input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="nom@exemple.com">
         <div class="notice error" id="loginEmailError" hidden></div>
         <button id="loginSend" type="button">Enviar codi</button>
-        <p class="muted small" style="margin-top:14px">No havies guardat el correu? Demana a algú de la família que et torni a convidar, o <a id="loginHelp" href="#" target="_blank" rel="noopener">escriu a KONI</a> amb la referència de l'equip (KONI-XXXXX).</p>
+        <p class="muted small" style="margin-top:14px">No havies guardat el correu? Demana a algú de la família que et torni a convidar, o <a id="loginHelp" href="#" target="_blank" rel="noopener">escriu a PicaVolt</a> amb la referència de l'equip (PV-XXXXX).</p>
       </section>
       <section class="card" id="loginCodeStep" hidden>
         <span class="label">Entrar</span>
@@ -165,11 +165,11 @@
       <p class="status-line" id="status" aria-live="polite"></p>
 
       <!-- Registrat però encara sense instal·lar -->
-      <!-- Equip desactivat per KONI (impagament o incidència) -->
+      <!-- Equip desactivat per PicaVolt (impagament o incidència) -->
       <section class="card" id="blockedCard">
         <span class="chip"><span class="dot"></span>Equip desactivat</span>
-        <p class="muted" style="margin-top:10px">Aquest equip està aturat temporalment i ara no en pots veure les dades. Per tornar-lo a activar, parla amb KONI.</p>
-        <a class="button" id="blockedHelp" href="#" target="_blank" rel="noopener" hidden>Escriure a KONI per WhatsApp</a>
+        <p class="muted" style="margin-top:10px">Aquest equip està aturat temporalment i ara no en pots veure les dades. Per tornar-lo a activar, parla amb PicaVolt.</p>
+        <a class="button" id="blockedHelp" href="#" target="_blank" rel="noopener" hidden>Escriure a PicaVolt per WhatsApp</a>
       </section>
 
       <section class="card" id="pendingInstall" hidden>
@@ -263,7 +263,7 @@
         <button class="icon-button" id="locCancel" type="button" aria-label="Cancel·lar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
-        <div><span class="wordmark">KONI</span><strong id="locPickerTitle">On és l'equip?</strong></div>
+        <div><span class="wordmark">PicaVolt</span><strong id="locPickerTitle">On és l'equip?</strong></div>
       </div>
       <div class="picker-map-wrap">
         <div class="picker-map" id="pickerMap"></div>

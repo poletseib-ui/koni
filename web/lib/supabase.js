@@ -38,7 +38,7 @@ export function appUrl(page = "") {
 // Missatge entenedor quan no es pot guardar el correu del compte.
 export function emailErrorText(error) {
   if (error.code === "email_exists" || /already (been )?registered/i.test(error.message ?? "")) {
-    return "Aquest correu ja està guardat en un altre compte KONI. Cada persona ha de fer servir un correu diferent.";
+    return "Aquest correu ja està guardat en un altre compte PicaVolt. Cada persona ha de fer servir un correu diferent.";
   }
   if (error.status === 429 || error.code === "over_email_send_rate_limit") {
     return "S'han enviat massa correus. Prova-ho d'aquí una estona.";

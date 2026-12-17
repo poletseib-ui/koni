@@ -1,4 +1,4 @@
-# KONI
+# PicaVolt
 
 Monitor de tensió del pastor elèctric: equip LILYGO T-A7670E + backend Supabase + app web (GitHub Pages).
 
@@ -15,12 +15,12 @@ Projecte pilot, separat del sistema original (`Projecte_Vaquer_multiples_canals`
 
 ## Serveis
 
-- **Supabase:** projecte `koni` (organització KONI, Frankfurt).
-- **Web:** https://poletseib-ui.github.io/koni/
+- **Supabase:** projecte `koni` (organització KONI a Supabase, Frankfurt).
+- **Web:** https://poletseib-ui.github.io/picavolt/
 
-## Gestió KONI (abans «Simulador», només en aquest ordinador)
+## Gestió PicaVolt (abans «Simulador», només en aquest ordinador)
 
-Doble clic a l'accés directe **Gestió KONI** de l'escriptori: tanca la que hi hagi engegada, engega la versió
+Doble clic a l'accés directe **Gestió PicaVolt** de l'escriptori: tanca la que hi hagi engegada, engega la versió
 d'aquesta carpeta i l'obre al navegador. Per crear l'accés directe (o refer-lo si mous la carpeta):
 
 ```
@@ -39,14 +39,14 @@ A mà: `node tools/sim/server.mjs`.
 1. Fes els canvis a `web/` i prova-ho amb el simulador.
 2. Puja el número i escriu les novetats a `web/version.json` (frases curtes, pensades per al pagès).
 3. Commit i push a `main`: GitHub Pages ho publica en un minut.
-4. Cada usuari veu "KONI s'ha actualitzat" amb les novetats el pròxim cop que obri l'app (i un avís "Actualitzar" si la tenia oberta).
+4. Cada usuari veu "PicaVolt s'ha actualitzat" amb les novetats el pròxim cop que obri l'app (i un avís "Actualitzar" si la tenia oberta).
 
 ## Recuperar l'accés d'un client
 
 Si un client canvia de mòbil o esborra l'app i no té ningú de la família a la finca:
 
-1. Et diu la referència de l'equip (KONI-XXXXX, la de la xapa). Comprova que és realment el client.
-2. Genera l'enllaç: `node tools/admin/recuperar.mjs KONI-XXXXX` (amb `--local` per al simulador).
+1. Et diu la referència de l'equip (PV-XXXXX, la de la xapa). Comprova que és realment el client.
+2. Genera l'enllaç: `node tools/admin/recuperar.mjs PV-XXXXX` (amb `--local` per al simulador).
 3. Envia-li el missatge que surt per WhatsApp. L'enllaç dona accés com a propietari, és d'un sol ús i caduca en 48 hores.
 4. Quan hagi entrat, des del menú de l'app pot treure l'accés antic.
 

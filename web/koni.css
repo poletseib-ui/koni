@@ -1,5 +1,5 @@
 /* =====================================================================
-   KONI · Sistema de disseny (fosc, esportiu: estil Garmin / Strava)
+   PicaVolt · Sistema de disseny (fosc, esportiu: estil Garmin / Strava)
    Un sol full d'estils per a l'app (index.html) i l'alta (alta.html).
    ===================================================================== */
 
@@ -660,7 +660,7 @@ header.top h1 { font-size: 1.5rem; }
 .legend .bolts svg { width: 9px; height: 13px; }
 .legend .bolts svg.on { stroke-width: 2; filter: none; }
 
-/* Equip desactivat per KONI: a la llista, apagat; a dins, només la capçalera i el missatge */
+/* Equip desactivat per PicaVolt: a la llista, apagat; a dins, només la capçalera i el missatge */
 .tile.blocked { opacity: 0.6; }
 #blockedCard { display: none; }
 #deviceView.blocked #blockedCard { display: block; }
