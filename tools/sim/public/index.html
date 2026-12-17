@@ -131,6 +131,25 @@
             <p>✅ Donat d'alta</p>
             <dl class="facts" id="clientFacts"></dl>
 
+            <!-- Persones de la finca: recuperar l'accés d'algú que ha canviat de mòbil, o treure'l -->
+            <div class="people">
+              <h3>Persones de la finca</h3>
+              <p class="muted small">Si algú ha perdut l'accés i no té correu ni família que el torni a convidar: comprova que és ell
+                (nom de la finca, noms dels equips) i toca <strong>Recuperar</strong>. Entrarà amb el seu rol i el mòbil vell sortirà de la finca.</p>
+              <table class="people-table"><tbody id="peopleRows"><tr><td class="muted small">Carregant...</td></tr></tbody></table>
+              <div class="recover" id="recoverBox" hidden>
+                <p><strong id="recoverTitle"></strong></p>
+                <canvas class="qr" id="recoverQr"></canvas>
+                <p class="muted small">Un sol ús · caduca en 48 hores. Escaneja'l amb el mòbil de la persona, o envia-li el missatge.</p>
+                <textarea id="recoverMsg" rows="5" readonly></textarea>
+                <div class="row">
+                  <button class="small" id="recoverCopy" type="button">Copiar el missatge</button>
+                  <a class="button small secondary" id="recoverWa" target="_blank" rel="noopener">Enviar per WhatsApp</a>
+                  <button class="small secondary" id="recoverClose" type="button">Tancar</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Si el client l'ha posat a una finca equivocada (p. ex. finca duplicada a l'iPhone) -->
             <div class="move">
               <label for="moveFarm">Moure a una altra finca</label>

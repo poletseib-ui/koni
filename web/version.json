@@ -1,9 +1,7 @@
 {
-  "version": "0.16.0",
-  "date": "2026-12-17",
+  "version": "0.16.1",
+  "date": "2026-12-18",
   "notes": [
-    "KONI ara es diu PicaVolt. Tot funciona igual: només canvia el nom.",
-    "Les referències dels equips ara comencen per PV- (per exemple PV-5Z96A).",
-    "El botó de WhatsApp ja t'escriu directament amb nosaltres."
+    "Quan recuperes l'accés amb un enllaç de PicaVolt, tornes a entrar amb el mateix paper que tenies a la finca (propietari o membre)."
   ]
 }

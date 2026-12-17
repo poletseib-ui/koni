@@ -166,6 +166,7 @@ async function renderDetail(force = false) {
       <dt>Última lectura</dt><dd>${fmtKv(d.db.last_kv)} · ${fmtWhen(d.db.last_at)}</dd>
       <dt>Lectures</dt><dd>${esc(d.db.n_readings)}</dd>`;
     renderMoveOptions(d);
+    if (force || peopleFor !== d.code) loadPeople(d.code);
   } else if (force || lastQrFor !== `${d.code}|${base()}`) {
     lastQrFor = `${d.code}|${base()}`;
     try {
@@ -180,6 +181,74 @@ async function renderDetail(force = false) {
     }
   }
 }
+
+// --- Persones de la finca: recuperar l'accés d'una persona o treure-la ---
+let peopleFor = null;
+const ROLE = { owner: "Propietari", member: "Membre" };
+
+async function loadPeople(code) {
+  peopleFor = code;
+  $("recoverBox").hidden = true;
+  $("peopleRows").innerHTML = `<tr><td class="muted small">Carregant...</td></tr>`;
+  try {
+    const { people } = await api(`devices/${code}/people`);
+    if (peopleFor !== code) return;
+    const owners = people.filter((p) => p.role === "owner").length;
+    $("peopleRows").innerHTML = people.length ? people.map((p) => `
+      <tr>
+        <td><strong>${esc(p.display_name || "Sense nom")}</strong> · ${ROLE[p.role] ?? esc(p.role)}<br>
+          <span class="muted small">${p.email_hint ? `Correu ${esc(p.email_hint)}` : "Sense correu"}
+          · entra ${fmtWhen(p.joined_at)} · últim accés ${fmtWhen(p.last_sign_in_at)}${p.pending ? " · <strong>té un enllaç pendent</strong>" : ""}</span></td>
+        <td class="acts">
+          <button class="small" type="button" data-recover="${esc(p.user_id)}" data-name="${esc(p.display_name || "")}">Recuperar</button>
+          <button class="small danger" type="button" data-remove="${esc(p.user_id)}" data-name="${esc(p.display_name || "aquesta persona")}"
+            data-last="${p.role === "owner" && owners === 1 ? "1" : ""}">Treure</button>
+        </td>
+      </tr>`).join("") : `<tr><td class="muted small">No hi ha ningú a la finca.</td></tr>`;
+  } catch (err) {
+    $("peopleRows").innerHTML = `<tr><td class="small">Error: ${esc(err.message)}</td></tr>`;
+  }
+}
+
+$("peopleRows").addEventListener("click", async (e) => {
+  const rec = e.target.closest("[data-recover]");
+  const rem = e.target.closest("[data-remove]");
+  const code = peopleFor;
+  if (rec) {
+    rec.disabled = true;
+    try {
+      const r = await api(`devices/${code}/people/${rec.dataset.recover}/recover?base=${base()}`, { method: "POST" });
+      $("recoverTitle").textContent = `Recuperar ${r.name} · entrarà com a ${ROLE[r.role]?.toLowerCase() ?? r.role}`;
+      await QRCode.toCanvas($("recoverQr"), r.link, { width: 220, margin: 1 });
+      $("recoverMsg").value = r.message;
+      $("recoverWa").href = `https://wa.me/?text=${encodeURIComponent(r.message)}`;
+      $("recoverBox").hidden = false;
+      $("recoverBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      await loadPeople(code).then(() => ($("recoverBox").hidden = false));
+    } catch (err) {
+      alert(`No s'ha pogut crear l'enllaç: ${err.message}`);
+    } finally {
+      rec.disabled = false;
+    }
+  }
+  if (rem) {
+    const warn = rem.dataset.last ? "\n\nATENCIÓ: és l'únic propietari. La finca es quedarà sense ningú que pugui treure membres." : "";
+    if (!confirm(`Treure ${rem.dataset.name} de la finca? Deixarà de veure els equips i de rebre avisos.${warn}`)) return;
+    try {
+      await api(`devices/${code}/people/${rem.dataset.remove}`, { method: "DELETE" });
+      await loadPeople(code);
+    } catch (err) {
+      alert(`No s'ha pogut treure: ${err.message}`);
+    }
+  }
+});
+
+$("recoverCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("recoverMsg").value); $("recoverCopy").textContent = "Copiat ✓"; }
+  catch { $("recoverMsg").select(); $("recoverCopy").textContent = "Ctrl+C"; }
+  setTimeout(() => ($("recoverCopy").textContent = "Copiar el missatge"), 2500);
+});
+$("recoverClose").addEventListener("click", () => { $("recoverBox").hidden = true; $("recoverMsg").value = ""; });
 
 $("steps").addEventListener("click", async (e) => {
   const button = e.target.closest("[data-copy]");
@@ -704,7 +773,7 @@ $("baseSelect").addEventListener("change", () => {
 $("baseSelect").value = localStorage.getItem("koni-sim-base") || "public";
 
 // Si el servidor en marxa és d'abans d'aquesta pàgina, les rutes noves no hi són: avisa'n
-const API_NEEDED = 2;
+const API_NEEDED = 3;
 api("version").then((r) => r.api < API_NEEDED).catch(() => true).then((old) => ($("oldServer").hidden = !old));
 
 refresh();

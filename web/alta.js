@@ -111,8 +111,8 @@ async function checkInvite(code) {
   if (invite.is_recovery) {
     $("pageTitle").textContent = "Recuperar l'accés";
     $("invitacioLabel").textContent = "Recuperació";
-    $("invitacioTitle").textContent = `Recupera l'accés a ${invite.farm_name}`;
-    $("invitacioText").textContent = "Tornaràs a veure els equips i l'historial de la finca, com a propietari.";
+    $("invitacioTitle").textContent = `Hola ${invite.invitee_name}! Recupera l'accés a ${invite.farm_name}`;
+    $("invitacioText").textContent = `Tornaràs a veure els equips i l'historial de la finca, com a ${invite.role === "member" ? "membre" : "propietari"}.`;
     $("invitacioButton").textContent = "Recuperar l'accés";
   } else {
     $("pageTitle").textContent = "Invitació";

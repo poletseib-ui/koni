@@ -43,12 +43,14 @@ A mà: `node tools/sim/server.mjs`.
 
 ## Recuperar l'accés d'un client
 
-Si un client canvia de mòbil o esborra l'app i no té ningú de la família a la finca:
+Si un client canvia de mòbil o esborra l'app i no té correu ni ningú de la família que el torni a convidar:
 
-1. Et diu la referència de l'equip (PV-XXXXX, la de la xapa). Comprova que és realment el client.
-2. Genera l'enllaç: `node tools/admin/recuperar.mjs PV-XXXXX` (amb `--local` per al simulador).
-3. Envia-li el missatge que surt per WhatsApp. L'enllaç dona accés com a propietari, és d'un sol ús i caduca en 48 hores.
-4. Quan hagi entrat, des del menú de l'app pot treure l'accés antic.
+1. Et diu la referència de l'equip (PV-XXXXX, la de l'etiqueta). Comprova que és realment ell: nom de la finca i noms dels equips.
+2. A la Gestió, obre l'equip i, a **Persones de la finca**, toca **Recuperar** al costat del seu nom.
+3. Surt un QR i un missatge per enviar per WhatsApp. L'enllaç és d'un sol ús, caduca en 48 hores i el fa entrar **amb el mateix rol que tenia**. Quan el fa servir, el mòbil vell surt de la finca sol.
+4. Des de la mateixa llista pots **Treure** accessos que ja no toquen.
+
+L'eina de terminal `node tools/admin/recuperar.mjs PV-XXXXX` encara existeix, però sempre crea un propietari nou: fes-la servir només si la finca s'ha quedat sense ningú.
 
 Entrar amb codi per correu ("Ja tinc compte") ja està fet però desactivat (`EMAIL_LOGIN` a `web/config.js`).
 Per activar-lo cal un SMTP propi a Supabase i la plantilla `supabase/templates/entrar.html` (Magic link).

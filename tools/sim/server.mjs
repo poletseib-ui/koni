@@ -22,7 +22,7 @@ import {
 
 const PORT = Number(process.env.PORT) || 5500;
 // Puja-la quan la pàgina necessiti rutes noves: si el servidor en marxa és més antic, la pàgina ho diu.
-const API_VERSION = 2;
+const API_VERSION = 3;
 const WEB = normalize(join(ROOT, "web"));
 const SIM = normalize(join(ROOT, "tools", "sim", "public"));
 const TYPES = {
@@ -168,6 +168,29 @@ select blocked_at from public.devices where code = '${code}';`;
 
 // --- API -------------------------------------------------------------------
 
+// Persones de la finca d'un equip: rol, si té correu (emmascarat), entrada i últim accés
+const peopleSql = (code) => `
+  select f.id as farm_id, f.name as farm_name,
+    coalesce((select json_agg(p order by p.role desc, p.joined_at) from (
+      select m.user_id, m.role, m.display_name, m.joined_at, u.last_sign_in_at,
+             case when coalesce(u.email, '') = '' then null
+                  else left(u.email, 1) || '***' || substr(u.email, strpos(u.email, '@')) end as email_hint,
+             (select count(*) from private.farm_invites i
+               where i.replaces_user = m.user_id and i.farm_id = f.id and i.used_at is null and i.expires_at > now())::int as pending
+      from public.farm_members m left join auth.users u on u.id = m.user_id
+      where m.farm_id = f.id) p), '[]') as people
+  from public.devices d join public.farms f on f.id = d.farm_id
+  where d.code = '${code}';`;
+
+const recoverSql = (farmId, userId) => `select * from private.create_person_recovery('${farmId}', '${userId}');`;
+
+// Treure una persona de la finca (també les seves recuperacions pendents)
+const removePersonSql = (farmId, userId) => `
+  update private.farm_invites set expires_at = now()
+   where farm_id = '${farmId}' and replaces_user = '${userId}' and used_at is null and expires_at > now();
+  delete from public.farm_members where farm_id = '${farmId}' and user_id = '${userId}';
+  select count(*)::int as remaining from public.farm_members where farm_id = '${farmId}' and user_id = '${userId}';`;
+
 async function listDevices() {
   const rows = await runSql(LIST_SQL);
   const byCode = new Map(rows.map((r) => [r.code, r]));
@@ -204,6 +227,42 @@ async function api(req, res, url) {
   }
 
   if (parts[1] !== "devices") return json(404, { error: "No trobat" });
+
+  // GET /api/devices/:code/people  -> persones de la finca de l'equip
+  if (action === "people" && !parts[4] && req.method === "GET") {
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    const [row] = await runSql(peopleSql(code));
+    if (!row) return json(404, { error: "Aquest equip no és de cap finca" });
+    return json(200, row);
+  }
+
+  // POST /api/devices/:code/people/:userId/recover?base=public|local  -> enllaç de recuperació d'aquella persona
+  // (entra amb el seu rol i el mòbil nou ocupa el seu lloc)
+  if (action === "people" && UUID_RE.test(parts[4] ?? "") && parts[5] === "recover" && req.method === "POST") {
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    const [farm] = await runSql(peopleSql(code));
+    if (!farm) return json(404, { error: "Aquest equip no és de cap finca" });
+    const [row] = await runSql(recoverSql(farm.farm_id, parts[4]));
+    if (!row?.code) return json(500, { error: "No s'ha pogut crear l'enllaç" });
+    const base = url.searchParams.get("base") === "local" ? LOCAL_BASE : PUBLIC_BASE;
+    const link = new URL("alta.html", base);
+    link.searchParams.set("c", row.code);
+    const pretty = `${row.code.slice(0, 5)}-${row.code.slice(5)}`;
+    const message = `Hola ${row.invitee_name}! Aquí tens l'enllaç per tornar a entrar a PicaVolt (${row.farm_name}). `
+      + `Obre'l al mòbil: ${link.href} (codi ${pretty}). Caduca en 48 hores i només es pot fer servir un cop. `
+      + `Quan hi tornis a ser, guarda el teu correu a l'app (Configuració) per no dependre de ningú la pròxima vegada.`;
+    return json(200, { link: link.href, code: pretty, message, role: row.role, name: row.invitee_name, farm_name: row.farm_name });
+  }
+
+  // DELETE /api/devices/:code/people/:userId  -> treure aquella persona de la finca
+  if (action === "people" && UUID_RE.test(parts[4] ?? "") && !parts[5] && req.method === "DELETE") {
+    if (!isCode(code)) return json(400, { error: "Codi d'equip no vàlid" });
+    const [farm] = await runSql(peopleSql(code));
+    if (!farm) return json(404, { error: "Aquest equip no és de cap finca" });
+    const [row] = await runSql(removePersonSql(farm.farm_id, parts[4]));
+    if (Number(row?.remaining) !== 0) return json(500, { error: "No s'ha pogut treure" });
+    return json(200, { ok: true });
+  }
 
   // POST /api/devices/:code/move {farmId, dropEmpty}  -> qualsevol equip de Supabase, no cal tenir-lo en aquest ordinador
   if (action === "move" && req.method === "POST") {
